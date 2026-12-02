@@ -26,7 +26,7 @@ public final class FloatingCandidates extends FrameLayout
   private final int[] _location = new int[2];
   private final RectF _caret = new RectF();
 
-  public FloatingCandidates(View card, Runnable toggle_mode)
+  public FloatingCandidates(View card)
   {
     super(card.getContext());
     _card = card;
@@ -49,8 +49,8 @@ public final class FloatingCandidates extends FrameLayout
     _badge.setGravity(Gravity.CENTER);
     _badge.setBackgroundResource(R.drawable.floating_candidates_background);
     _badge.setElevation(dp(4));
+    _badge.setAlpha(0.55f);
     _badge.setContentDescription(getResources().getString(R.string.physical_keyboard_mode_chinese));
-    _badge.setOnClickListener(view -> toggle_mode.run());
     LayoutParams badge_params = new LayoutParams(dp(32), dp(32), Gravity.BOTTOM | Gravity.END);
     badge_params.setMargins(_gap, 0, _gap, _gap);
     addView(_badge, badge_params);
@@ -154,16 +154,16 @@ public final class FloatingCandidates extends FrameLayout
 
   public void set_touchable_region(Region region)
   {
-    View visible = _popup != null ? _popup
-        : (_card.getVisibility() == View.VISIBLE ? _card : _badge);
-    if (visible.getVisibility() != View.VISIBLE)
+    // The idle badge is only an indicator. Let the app receive touches through it.
+    View touchable = _popup != null ? _popup : _card;
+    if (touchable.getVisibility() != View.VISIBLE)
     {
       region.setEmpty();
       return;
     }
-    visible.getLocationInWindow(_location);
+    touchable.getLocationInWindow(_location);
     region.set(_location[0], _location[1],
-        _location[0] + visible.getWidth(), _location[1] + visible.getHeight());
+        _location[0] + touchable.getWidth(), _location[1] + touchable.getHeight());
   }
 
   public void detach_card()

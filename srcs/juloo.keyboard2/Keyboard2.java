@@ -476,7 +476,7 @@ public class Keyboard2 extends InputMethodService
       ((ViewGroup)parent).removeView(v);
     if (v == _keyboard_container_view && physical_mode_selected())
     {
-      _floating_candidates = new FloatingCandidates(v, this::toggle_physical_language);
+      _floating_candidates = new FloatingCandidates(v);
       if (_physical_emoji_open)
         _floating_candidates.set_popup(emojiPane());
       update_floating_candidates();
@@ -501,7 +501,7 @@ public class Keyboard2 extends InputMethodService
       super.onComputeInsets(outInsets);
       return;
     }
-    // Reserve zero space in the app and let touches outside the card through.
+    // Reserve zero space in the app and intercept touches only on interactive panels.
     int bottom = getWindow().getWindow().getDecorView().getHeight();
     outInsets.contentTopInsets = bottom;
     outInsets.visibleTopInsets = bottom;
