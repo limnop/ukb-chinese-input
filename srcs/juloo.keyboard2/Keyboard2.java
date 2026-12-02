@@ -339,14 +339,14 @@ public class Keyboard2 extends InputMethodService
     // Focus changes can start a new session while Android is hiding the IME.
     // Prepare for physical keystrokes without changing the IME window visibility.
     if (physical_mode_selected())
-      prepare_input();
+      prepare_input(restarting);
   }
 
-  private void prepare_input()
+  private void prepare_input(boolean restarting)
   {
     refresh_config();
     _currentSpecialLayout = refresh_special_layout();
-    _keyeventhandler.started(_config);
+    _keyeventhandler.started(_config, restarting);
     apply_current_layout();
   }
 
@@ -354,7 +354,7 @@ public class Keyboard2 extends InputMethodService
   public void onStartInputView(EditorInfo info, boolean restarting)
   {
     if (!physical_mode_selected())
-      prepare_input();
+      prepare_input(restarting);
     setInputView(_keyboard_container_view);
     if (physical_input_active() && _floating_candidates != null)
       track_floating_caret(true);
@@ -622,7 +622,7 @@ public class Keyboard2 extends InputMethodService
     close_physical_emoji();
     if (_floating_candidates != null)
       track_floating_caret(false);
-    if (physical_input_active())
+    if (finishingInput && physical_input_active())
       _keyeventhandler.cancel_composition();
     super.onFinishInputView(finishingInput);
     _keyboard_layout_view.reset();
@@ -870,6 +870,12 @@ public class Keyboard2 extends InputMethodService
     _physical_keys_down.remove(id);
     String previous_v = _physical_v_composition;
     _physical_v_composition = null;
+    if (physical_candidates_enabled() && !_physical_emoji_open
+        && _keyeventhandler.physical_enter_down(event))
+    {
+      _physical_keys_down.put(id, false);
+      return true;
+    }
     InputDevice device = event.getDevice();
     if (physical_input_active() && device != null && !device.isVirtual()
         && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC

@@ -49,6 +49,8 @@ public final class KeyEventHandler
   boolean _composing_on_keyboard = false;
   /** Physical keyboard candidates only come from a live composition. */
   boolean _physical_keyboard = false;
+  /** Wait for new input after leaving a Chinese layout. */
+  private boolean _waiting_for_layout_input;
   /** A gesture started on an arrow key while a Chinese composition is live.
       A long swipe can be reinterpreted by Pointers as a neighbouring key;
       that stray key must be swallowed rather than committing the pinyin. */
@@ -66,9 +68,11 @@ public final class KeyEventHandler
   }
 
   /** Editing just started. */
-  public void started(Config conf)
+  public void started(Config conf, boolean restarting)
   {
     _composer.reset();
+    if (!restarting)
+      _waiting_for_layout_input = false;
     InputConnection ic = _recv.getCurrentInputConnection();
     _autocap.started(conf, ic);
     _typedword.started(conf, ic);
@@ -85,15 +89,20 @@ public final class KeyEventHandler
   public void set_layout_script(String script, boolean physical_keyboard)
   {
     _physical_keyboard = physical_keyboard;
+    boolean chinese = KeyboardData.is_chinese_script(script);
+    boolean leaving_chinese = _composing_on_keyboard && !chinese;
+    if (leaving_chinese)
+      _waiting_for_layout_input = true;
     Composer composer = composer_of(script);
-    /* Finish the old composition before switching the flag, so leaving a
-       Chinese layout cannot commit its pinyin into the editor. */
+    /* Finish with the previous composer's commit behavior. */
     if (composer.getClass() != _composer.getClass())
     {
       finish_composition();
       _composer = composer;
     }
-    _composing_on_keyboard = KeyboardData.is_chinese_script(script);
+    _composing_on_keyboard = chinese;
+    if (leaving_chinese)
+      _suggestions.composition_candidates(Collections.emptyList());
   }
 
   /** Return the composer of the given layout script. Scripts that are typed
@@ -161,11 +170,6 @@ public final class KeyEventHandler
           if (first_press && !accept_physical_candidate(0))
             finish_composition();
           return true;
-        case KeyEvent.KEYCODE_ENTER:
-        case KeyEvent.KEYCODE_NUMPAD_ENTER:
-          if (first_press)
-            finish_composition();
-          return true;
         case KeyEvent.KEYCODE_ESCAPE:
           if (first_press)
             cancel_composition();
@@ -198,15 +202,6 @@ public final class KeyEventHandler
       }
     }
     int c = event.getUnicodeChar();
-    if (shifted && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
-    {
-      InputConnection conn = _recv.getCurrentInputConnection();
-      if (conn == null)
-        return false;
-      finish_composition();
-      commit_text(conn, String.valueOf((char)Character.toUpperCase(c)));
-      return true;
-    }
     if (is_calculating())
     {
       if (c == '=')
@@ -244,6 +239,21 @@ public final class KeyEventHandler
     if (composing && event.isPrintingKey())
       finish_composition();
     return false;
+  }
+
+  boolean physical_enter_down(KeyEvent event)
+  {
+    if (!has_composition() || !is_enter_keycode(event.getKeyCode())
+        || !(event.hasNoModifiers() || event.hasModifiers(KeyEvent.META_SHIFT_ON)))
+      return false;
+    if (event.getRepeatCount() == 0)
+      finish_composition(true);
+    return true;
+  }
+
+  private static boolean is_enter_keycode(int keycode)
+  {
+    return keycode == KeyEvent.KEYCODE_ENTER || keycode == KeyEvent.KEYCODE_NUMPAD_ENTER;
   }
 
   private boolean accept_physical_candidate(int digit)
@@ -330,7 +340,7 @@ public final class KeyEventHandler
     switch (key.getKind())
     {
       case Keyevent:
-        return key.getKeyevent() == KeyEvent.KEYCODE_ENTER;
+        return is_enter_keycode(key.getKeyevent());
       case Event:
         return key.getEvent() == KeyValue.Event.ACTION;
       default:
@@ -409,15 +419,21 @@ public final class KeyEventHandler
       dictionary suggestions. */
   void finish_composition()
   {
+    finish_composition(false);
+  }
+
+  private void finish_composition(boolean preserve_pinyin_case)
+  {
     if (is_predicting())
     {
       cancel_composition();
       return;
     }
-    String text = _composer.text();
+    String text = !preserve_pinyin_case && _composer instanceof Pinyin
+      ? ((Pinyin)_composer).normalized_text() : _composer.text();
     if (text.length() == 0)
       return;
-    List<Composer.Candidate> candidates = _composer.candidates();
+    boolean had_candidates = !_composing_on_keyboard && !_composer.candidates().isEmpty();
     _composer.reset();
     if (_composing_on_keyboard)
     {
@@ -437,7 +453,7 @@ public final class KeyEventHandler
     }
     /* Only give the row back when the composer had taken it: for Hangul it
        belongs to the dictionary between compositions as well. */
-    if (candidates.size() > 0)
+    if (had_candidates)
       _suggestions.composition_candidates(
           Collections.<Composer.Candidate>emptyList());
     InputConnection conn = _recv.getCurrentInputConnection();
@@ -532,6 +548,8 @@ public final class KeyEventHandler
     }
     boolean swallow_enter = _composing_on_keyboard
         && has_composition() && is_enter_key(key);
+    boolean keep_for_caps_lock = _composer instanceof Pinyin
+        && key.getKind() == KeyValue.Kind.Event && key.getEvent() == KeyValue.Event.CAPS_LOCK;
     /* A long swipe on an arrow key can be reinterpreted by Pointers as a
        neighbouring key (a letter, a digit, a layout switch). Swallow that
        stray key: the caret has reached the edge of the pinyin and waits
@@ -567,8 +585,8 @@ public final class KeyEventHandler
           finish_composition();
         break;
       default:
-        if (!keep_for_nav)
-          finish_composition();
+        if (!keep_for_nav && !keep_for_caps_lock)
+          finish_composition(swallow_enter);
         break;
     }
     switch (key.getKind())
@@ -677,7 +695,7 @@ public final class KeyEventHandler
       }
       return;
     }
-    if (_physical_keyboard)
+    if (_physical_keyboard || _composing_on_keyboard || _waiting_for_layout_input)
       return;
     String old = _typedword.get();
     int cur_rel = _typedword.cursor_relative();
@@ -700,7 +718,8 @@ public final class KeyEventHandler
        to the dictionary, so that words are still suggested while the
        composition is live. */
     List<Composer.Candidate> candidates = _composer.candidates();
-    if (_physical_keyboard || _composing_on_keyboard || !candidates.isEmpty())
+    if (_physical_keyboard || _composing_on_keyboard || _waiting_for_layout_input
+        || !candidates.isEmpty())
     {
       _suggestions.composition_candidates(candidates);
       return;
@@ -816,7 +835,7 @@ public final class KeyEventHandler
       _composer.set_context("");
       if (!_recv.is_password_editor())
       {
-        if (text.equalsIgnoreCase("i"))
+        if (text.equals("i"))
         {
           if (!_typedword.is_selection_not_empty())
             set_prediction_context((Pinyin)_composer, conn);
@@ -873,6 +892,11 @@ public final class KeyEventHandler
 
   void commit_text(InputConnection conn, String text)
   {
+    if (_waiting_for_layout_input && !_composing_on_keyboard && !_physical_keyboard)
+    {
+      _typedword.start_new_word();
+      _waiting_for_layout_input = false;
+    }
     _autocap.typed(text);
     _typedword.typed(text);
     conn.commitText(text, 1);

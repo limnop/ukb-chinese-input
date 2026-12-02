@@ -82,6 +82,13 @@ public final class CurrentlyTypedWord
     callback();
   }
 
+  void start_new_word()
+  {
+    _w.setLength(0);
+    _w_cursor = 0;
+    _refresh_pending = false;
+  }
+
   public void selection_updated(int oldSelStart, int newSelStart, int newSelEnd)
   {
     // Avoid the expensive [refresh_current_word] call when [typed] was called

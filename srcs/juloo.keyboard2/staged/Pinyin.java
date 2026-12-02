@@ -3,6 +3,7 @@ package juloo.keyboard2.staged;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /** Android composition buffer for WowType. Decoding, segmentation, ranking and
     learning belong to the native engine; this class only edits raw input and
@@ -29,7 +30,7 @@ public final class Pinyin implements Composer
     if (text.isEmpty()) return false;
     boolean replacing_prediction = is_prediction_mode();
     boolean start_prediction = (_keys.length() == 0 || replacing_prediction)
-        && text.equalsIgnoreCase("i");
+        && text.equals("i");
     String proposed = replacing_prediction ? text
         : new StringBuilder(_keys).insert(_cursor, text).toString();
     boolean calculator = proposed.charAt(0) == 'v' || proposed.charAt(0) == 'V';
@@ -51,16 +52,21 @@ public final class Pinyin implements Composer
     for (int i = 0; i < text.length(); i++)
     {
       char c = text.charAt(i);
-      _keys.insert(_cursor++, c == '\u2019' ? '\'' : Character.toLowerCase(c));
+      _keys.insert(_cursor++, c == '\u2019' ? '\'' : c);
     }
     return true;
   }
 
-  public boolean is_v_mode() { return _keys.length() > 0 && _keys.charAt(0) == 'v'; }
+  public boolean is_v_mode() { return starts_with('v'); }
   public boolean is_prediction_mode() { return _predicting; }
   public boolean is_special_mode()
   {
-    return is_prediction_mode() || is_v_mode() || (_keys.length() > 0 && _keys.charAt(0) == 'u');
+    return is_prediction_mode() || is_v_mode() || starts_with('u');
+  }
+
+  private boolean starts_with(char c)
+  {
+    return _keys.length() > 0 && Character.toLowerCase(_keys.charAt(0)) == c;
   }
 
   @Override public boolean backspace()
@@ -73,6 +79,7 @@ public final class Pinyin implements Composer
   }
 
   @Override public String text() { return _keys.toString(); }
+  public String normalized_text() { return text().toLowerCase(Locale.ROOT); }
   @Override public int cursor() { return _cursor; }
 
   @Override public boolean move_cursor(int delta)
@@ -89,7 +96,7 @@ public final class Pinyin implements Composer
     if (_keys.length() == 0)
       return Collections.emptyList();
     if (!is_prediction_mode())
-      return current == null ? Collections.emptyList() : current.candidates(text(), _context);
+      return current == null ? Collections.emptyList() : current.candidates(normalized_text(), _context);
     String context = sentence_context(_context);
     if (context.isEmpty())
       return Collections.emptyList();
@@ -196,7 +203,7 @@ public final class Pinyin implements Composer
         : Math.min(candidate.consumed, _keys.length());
     Engine current = engine;
     if (current != null && consumed > 0 && !is_special_mode())
-      current.record_selection(_keys.substring(0, consumed), candidate.text, _context);
+      current.record_selection(normalized_text().substring(0, consumed), candidate.text, _context);
     _predicting = false;
     _prediction_comma = null;
     _context = context_tail(_context + candidate.text);

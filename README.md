@@ -8,7 +8,7 @@
 
 从 [GitHub 发行版](https://github.com/limnop/ukb-chinese-input/releases/latest) 下载 APK，支持 Android 5.0 及以上系统。
 
-[查看 2.5.1 更新说明](doc/releases/v2.5.1.md) · [2.5.0 更新说明](doc/releases/v2.5.0.md)
+[查看 2.5.2 更新说明](doc/releases/v2.5.2.md) · [2.5.1 更新说明](doc/releases/v2.5.1.md)
 
 | 安装包 | 用途 | Android 包名 |
 | --- | --- | --- |
@@ -24,6 +24,7 @@
 - 拼音预装《诗经》305 篇正文，按分句和带标点的整句收录，每条至少四个汉字。输入全拼即可选中原句，例如 `guanguanjujiuzaihezhizhou` →「关关雎鸠，在河之洲。」。常用软件名支持原名拼写或中文全拼，例如 `chatgpt` → ChatGPT，`claudecode` → Claude Code，`tongyiqianwen` → 通义千问。
 - 在拼音布局上，从 `x` 向左上滑输入 `「`，向右下滑输入 `」`；点按仍输入 `x`。
 - 拼音和注音布局在分体键盘上也保留候选栏。退格优先编辑当前拼音，拼音清空后可继续删除已上屏的文字。
+- 拼音软键盘上的 Shift 和 Caps Lock 能在输入串中保留大写，仍可正常选中文候选。按回车即可按原样上屏字母。
 - 内置中文词库；不同词库的数据来源说明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 剪贴板默认持久保存最近 70 条文本。软键盘打开时自动轮询远端更新，密码框和实体键盘模式下暂停自动轮询。剪贴板面板支持通过 SyncClipboard 手动上传、下载和预览文本、图片及文件。重复下载时会复用已保存的文件，写入系统剪贴板失败时会显示提示。
 - 同步功能为可选项，需要在 UKB 应用设置中配置服务器。只有键盘打开后才会轮询，其他网络请求由用户手动触发。连接使用 HTTPS 和系统信任的证书。自签名服务器可在「SyncClipboard 设置」中填写可信服务器证书的 SHA-256 指纹，例如使用 `openssl x509 -in server.pem -noout -fingerprint -sha256` 获取等号后的值。
@@ -64,10 +65,10 @@
 | 空格、点击候选或按下候选前的数字 | 上屏当前页首选或对应候选 |
 | ↑ / ↓ 或 Page Up / Page Down | 候选翻页 |
 | ← / →、Backspace、Delete | 编辑输入中的拼音 |
-| Esc / Enter | 取消当前拼音 / 上屏原始拼音 |
+| Esc / Enter | 取消当前拼音 / 上屏原始字母并保留大小写 |
 | Ctrl + C 或 Alt + C | 复制选中的内容 |
 | Ctrl + V 或 Alt + V | 粘贴剪贴板。已配置 SyncClipboard 时先检查远端，有新内容就下载后粘贴。远端已同步或连接失败时使用本地剪贴板 |
-| Shift + 字母 | 直接输入大写字母 |
+| Shift + 字母，或 Caps Lock 后输入字母 | 在拼音输入串中写大写字母，仍可正常选中文候选 |
 | `{` / `}` | 分别输入 `「` 和 `」` |
 | 连按两次 `v` | 打开居中的半透明表情选择器 |
 | `-` / `_` 和 `=` / `+` | 在表情选择器中切到上一个或下一个分类 |
@@ -127,7 +128,7 @@ This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboa
 
 Get the release or debug APK from [GitHub Releases](https://github.com/limnop/ukb-chinese-input/releases/latest). The keyboard supports Android 5.0 and later. Use the release APK for daily typing. The debug APK has a separate Android application ID and can be installed alongside it. Open the app to enable and select the keyboard, then add a Pinyin or Zhuyin layout in settings.
 
-[Read the 2.5.1 release notes](doc/releases/v2.5.1.md) · [2.5.0 release notes](doc/releases/v2.5.0.md)
+[Read the 2.5.2 release notes](doc/releases/v2.5.2.md) · [2.5.1 release notes](doc/releases/v2.5.1.md)
 
 ### Features in this fork
 
@@ -136,6 +137,7 @@ Get the release or debug APK from [GitHub Releases](https://github.com/limnop/uk
 - Pinyin includes the complete text of the 305 Shijing poems in entries of at least four Han characters. Type the full pinyin to select a clause or punctuated sentence. Bundled software names also match their full spelling or Chinese pinyin, such as `chatgpt` for ChatGPT and `claudecode` for Claude Code.
 - On the pinyin layout, swipe up-left from `x` for `「` and down-right for `」`. Tap the key for `x`.
 - Split layouts keep the candidate bar for pinyin and Zhuyin. Backspace edits the pinyin composition before deleting committed text.
+- Shift and Caps Lock preserve uppercase letters in the on-screen pinyin composition while keeping Chinese candidates available. Press Enter to commit the letters as typed.
 - A bundled Chinese word dictionary. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the separate dictionary sources.
 - Clipboard history keeps the latest 70 text entries by default. The on-screen keyboard polls the configured SyncClipboard server while open. Polling pauses in password fields and physical keyboard mode. The clipboard panel supports manual uploads, downloads, and previews of text, images, and files. It reuses files that are already saved and reports failures to write to the system clipboard.
 - Sync is optional and must be configured in the UKB app settings. Polling runs only while the keyboard is open; other network requests are user-triggered. Connections use HTTPS and the system trust store. For a self-signed server, enter the SHA-256 fingerprint from a trusted copy of the server certificate in SyncClipboard settings.
@@ -172,10 +174,10 @@ The bar floats over the editor without resizing it. When the editor reports a ca
 | Space, tap a candidate, or press its displayed number | Commit the first or selected candidate on the current page |
 | Up / Down or Page Up / Page Down | Page through candidates |
 | Left / Right, Backspace, Delete | Edit the composition |
-| Esc / Enter | Cancel the composition / commit the raw pinyin |
+| Esc / Enter | Cancel the composition / commit the raw letters with their original case |
 | Ctrl + C or Alt + C | Copy the selection |
 | Ctrl + V or Alt + V | Paste the clipboard. When SyncClipboard is configured, check for and download new remote content first. Use the local clipboard if the remote content is already synced or the check fails |
-| Shift + letter | Type an uppercase letter directly |
+| Shift + letter, or letters with Caps Lock on | Enter uppercase letters in the pinyin composition and keep Chinese candidates available |
 | `{` / `}` | Type 「 and 」 |
 | Press `v` twice in a row | Open the centered, translucent emoji picker |
 | `-` / `_` and `=` / `+` | Move to the previous or next emoji category |

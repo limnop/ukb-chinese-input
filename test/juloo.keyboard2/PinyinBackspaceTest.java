@@ -46,6 +46,22 @@ public class PinyinBackspaceTest
     handler.suggestion_entered(stale);
   }
 
+  @Test public void leavingChineseClearsTheSoftCandidateRowAndIgnoresDelayedUpdates()
+  {
+    Suggestions strip = new Suggestions(row -> {}, null);
+    KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), strip);
+    handler.set_layout_script("pinyin", false);
+    Composer.Candidate stale = new Composer.Candidate("你好");
+    strip.composition_candidates(Collections.singletonList(stale));
+
+    handler.set_layout_script(null, false);
+    assertTrue(strip.candidates.isEmpty());
+    strip.composition_candidates(Collections.singletonList(stale));
+    handler.currently_typed_word("你好中国");
+    assertTrue(strip.candidates.isEmpty());
+    handler.suggestion_entered(stale);
+  }
+
   private KeyEventHandler.IReceiver receiver_without_editor()
   {
     return (KeyEventHandler.IReceiver)Proxy.newProxyInstance(

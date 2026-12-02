@@ -42,13 +42,25 @@ public class PinyinTest
     Pinyin p = typed("Xi’An");
     assertSame(decoder.results, p.candidates());
     assertEquals("xi'an", decoder.input);
-    assertEquals("xi'an", p.text());
+    assertEquals("Xi'An", p.text());
     assertEquals(5, p.cursor());
   }
   @Test public void unavailableEngineHasNoLegacyCandidates()
   {
     Pinyin.engine = null;
     assertTrue(typed("nihao").candidates().isEmpty());
+  }
+  @Test public void uppercaseLettersKeepTheirCaseWithoutChangingDecodingOrLearning()
+  {
+    Pinyin p = typed("NiHaO");
+    p.candidates();
+    assertEquals("nihao", decoder.input);
+    assertEquals("NiHaO", p.text());
+    assertEquals("O", p.accept(new Composer.Candidate("你好", null, 4)));
+    assertEquals("niha", decoder.learnedInput);
+    assertTrue(typed("V1+2").is_v_mode());
+    assertTrue(typed("Umumu").is_special_mode());
+    assertFalse(typed("I").is_prediction_mode());
   }
   @Test public void partialSelectionUsesRawOffsetsAndUpdatesContext()
   {
