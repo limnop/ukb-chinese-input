@@ -163,7 +163,8 @@ public final class WowtypePinyinEngine
     return actual.toString();
   }
 
-  private static List<Composer.Candidate> candidates(String code, String context, int limit)
+  private static List<Composer.Candidate> candidates(String code, String context, int limit,
+      boolean predict)
   {
     long engine = _engine;
     if (engine == 0)
@@ -172,7 +173,7 @@ public final class WowtypePinyinEngine
     synchronized (WowtypePinyinEngine.class)
     {
       set_context(context);
-      rows = nativeInput(engine, code, limit);
+      rows = nativeInput(engine, code, limit, predict);
     }
     if (rows == null || rows.length == 0)
       return Collections.emptyList();
@@ -244,7 +245,7 @@ public final class WowtypePinyinEngine
   }
 
   private static native long nativeNew(String lexicon, String model, String history, String userDict);
-  private static native String[] nativeInput(long engine, String code, int limit);
+  private static native String[] nativeInput(long engine, String code, int limit, boolean predict);
   private static native void nativeConfigure(long engine, boolean fuzzy, boolean typoCorrection);
   private static native void nativeSetContext(long engine, String context);
   private static native void nativeRecordSelection(long engine, String word,
@@ -269,7 +270,7 @@ public final class WowtypePinyinEngine
         return matches;
       if (input.startsWith("u")) return _components.candidates(input.substring(1));
       List<Composer.Candidate> decoded = WowtypePinyinEngine.candidates(
-          input, context, MAX_CANDIDATES);
+          input, context, MAX_CANDIDATES, false);
       if (matches.isEmpty())
         return decoded;
       List<Composer.Candidate> results = new ArrayList<>(matches);
@@ -281,6 +282,11 @@ public final class WowtypePinyinEngine
           results.add(candidate);
       }
       return results;
+    }
+
+    @Override public List<Composer.Candidate> predict_continuation(String context)
+    {
+      return WowtypePinyinEngine.candidates("i", context, 9, true);
     }
 
     @Override public void record_selection(String input, String word, String context)

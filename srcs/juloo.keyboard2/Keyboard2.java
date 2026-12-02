@@ -129,7 +129,7 @@ public class Keyboard2 extends InputMethodService
     KeyboardData layout = current_layout();
     _keyboard_layout_view.setKeyboard(layout);
     String script = input_script(layout.script);
-    _keyeventhandler.set_layout_script(script);
+    _keyeventhandler.set_layout_script(script, physical_input_active());
     refresh_candidates_view(script);
   }
 
@@ -270,7 +270,7 @@ public class Keyboard2 extends InputMethodService
   private void refresh_candidates_view(String script)
   {
     boolean compact = physical_mode_selected();
-    boolean should_show = compact ? physical_input_active()
+    boolean should_show = compact ? physical_candidates_enabled()
       : _config.editor_config.show_candidate_row(script,
           _config.suggestions_enabled, _config.split_layout);
     _candidates_view.setVisibility(should_show ? View.VISIBLE : View.GONE);
@@ -891,7 +891,7 @@ public class Keyboard2 extends InputMethodService
         _physical_keys_down.put(id, false);
         return true;
       }
-      if (event.hasModifiers(KeyEvent.META_SHIFT_ON)
+      if ((event.hasModifiers(KeyEvent.META_CTRL_ON) || event.hasModifiers(KeyEvent.META_ALT_ON))
           && (keyCode == KeyEvent.KEYCODE_C || keyCode == KeyEvent.KEYCODE_V))
       {
         if (keyCode == KeyEvent.KEYCODE_C)

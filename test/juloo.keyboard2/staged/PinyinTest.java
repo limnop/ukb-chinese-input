@@ -14,11 +14,13 @@ public class PinyinTest
   private FakeEngine decoder;
   private static class FakeEngine implements Pinyin.Engine
   {
-    String input, context, learnedInput, learnedWord, learnedContext;
+    String input, context, predictionContext, learnedInput, learnedWord, learnedContext;
     final List<Composer.Candidate> results = Arrays.asList(
         new Composer.Candidate("西安"), new Composer.Candidate("西", null, 3));
     public List<Composer.Candidate> candidates(String i, String c)
       { input = i; context = c; return results; }
+    public List<Composer.Candidate> predict_continuation(String c)
+      { predictionContext = c; return results; }
     public void record_selection(String i, String w, String c)
       { learnedInput = i; learnedWord = w; learnedContext = c; }
   }
@@ -122,6 +124,80 @@ public class PinyinTest
     assertFalse(typed("nv").is_v_mode());
     assertFalse(typed("ni").type("2"));
   }
+
+  @Test public void predictionUsesOnlyTheCurrentSentenceAndDoesNotLearnTheTrigger()
+  {
+    Pinyin p = typed("i");
+    p.set_context("昨天回家了。\n今天下午， ");
+    assertTrue(p.is_prediction_mode());
+    assertSame(decoder.results, p.candidates());
+    assertEquals("今天下午", decoder.predictionContext);
+    assertEquals("", p.accept(new Composer.Candidate("开会")));
+    assertFalse(p.is_prediction_mode());
+    assertNull(decoder.learnedInput);
+  }
+
+  @Test public void predictionRequiresCurrentSentenceTextAndCanResumePinyin()
+  {
+    Pinyin p = typed("i");
+    p.set_context("你好。 」 ");
+    assertTrue(p.candidates().isEmpty());
+    assertNull(decoder.predictionContext);
+    assertTrue(p.type("n"));
+    assertTrue(p.type("i"));
+    assertFalse(p.is_prediction_mode());
+    assertEquals("ni", p.text());
+    assertTrue(p.move_cursor(-1));
+    assertTrue(p.backspace());
+    assertEquals("i", p.text());
+    assertFalse(p.is_prediction_mode());
+  }
+
+  @Test public void predictionUsesTheCommaStyleOnBothSidesOfTheCurrentParagraph()
+  {
+    assertEquals(",", predictedComma("先写一段，分开。\n中文, 继续|"));
+    assertEquals(",", predictedComma("One clause| then another, later.\n隔一段，继续"));
+    assertEquals("，", predictedComma("这一段, 再写|下一部分，结束"));
+    assertEquals("，", predictedComma("另一段, 有逗号\n当前段|没有逗号"));
+    StringBuilder longParagraph = new StringBuilder("前面,");
+    for (int i = 0; i < 80; i++)
+      longParagraph.append("字");
+    assertEquals(",", predictedComma(longParagraph + "|后续"));
+  }
+
+  @Test public void predictionDoesNotOfferADuplicateOrSentenceInitialComma()
+  {
+    assertNull(predictedComma("你好， |接下来"));
+    assertNull(predictedComma("你好| ,接下来"));
+    assertNull(predictedComma("你好|。"));
+    assertNull(predictedComma("你好。\n|下一段"));
+  }
+
+  private String predictedComma(String markedParagraph)
+  {
+    int cursor = markedParagraph.indexOf('|');
+    Pinyin p = typed("i");
+    p.set_prediction_context(markedParagraph.replace("|", ""), cursor, true);
+    for (Composer.Candidate candidate : p.candidates())
+    {
+      if (candidate.text.equals(",") || candidate.text.equals("，"))
+        return candidate.text;
+    }
+    return null;
+  }
+
+  @Test public void predictionOffersCommaWithoutWordCandidates()
+  {
+    Pinyin.engine = null;
+    Pinyin p = typed("i");
+    String text = "No match, keep going";
+    p.set_prediction_context(text, text.length(), true);
+    assertEquals(1, p.candidates().size());
+    Composer.Candidate comma = p.candidates().get(0);
+    assertEquals(",", comma.text);
+    assertEquals("", p.accept(comma));
+  }
+
   @Test public void componentSelectionsDoNotLearnComponentCodeAsPinyin()
   {
     Pinyin p = typed("umumu");

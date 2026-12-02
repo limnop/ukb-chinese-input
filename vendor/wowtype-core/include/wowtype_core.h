@@ -16,7 +16,7 @@
  * 删函数或改参数含义时升主版本。外壳启动时用 wowtype_abi_version() 比对主版本。
  * 规则见 docs/ABI.md。 */
 #define WOWTYPE_ABI_VERSION_MAJOR 1
-#define WOWTYPE_ABI_VERSION_MINOR 12
+#define WOWTYPE_ABI_VERSION_MINOR 13
 
 #ifdef __cplusplus
 extern "C" {
@@ -156,6 +156,9 @@ int wowtype_engine_record_selection_ex(WowtypeEngineHandle *engine,
 
 /* 设置光标前文本，参与上下文 bigram 特征。返回 0 成功，-1 失败。 */
 int wowtype_engine_set_context(WowtypeEngineHandle *engine, const char *text);
+
+/* Predict continuations for the current context (1.13). Free with wowtype_candidates_free. */
+WowtypeCandidates *wowtype_engine_associate(const WowtypeEngineHandle *engine, size_t limit);
 
 /* 用户词库 */
 int wowtype_engine_add_user_word(WowtypeEngineHandle *engine, const char *pinyin,

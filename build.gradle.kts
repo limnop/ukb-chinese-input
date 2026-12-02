@@ -20,8 +20,8 @@ android {
     applicationId = "juloo.keyboard2"
     minSdk = 21
     targetSdk { version = release(36) }
-    versionCode = 64
-    versionName = "2.4.0"
+    versionCode = 66
+    versionName = "2.5.1"
   }
 
   sourceSets {

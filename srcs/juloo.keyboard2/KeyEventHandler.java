@@ -47,6 +47,8 @@ public final class KeyEventHandler
   /** Chinese composers keep their letters in the candidates row instead of
       writing them into the editor as composing text. */
   boolean _composing_on_keyboard = false;
+  /** Physical keyboard candidates only come from a live composition. */
+  boolean _physical_keyboard = false;
   /** A gesture started on an arrow key while a Chinese composition is live.
       A long swipe can be reinterpreted by Pointers as a neighbouring key;
       that stray key must be swallowed rather than committing the pinyin. */
@@ -80,8 +82,9 @@ public final class KeyEventHandler
   /** Select the composer of the current layout. A composer that is already
       handling the same script is kept, so that the composition is not lost
       when the layout is refreshed. */
-  public void set_layout_script(String script)
+  public void set_layout_script(String script, boolean physical_keyboard)
   {
+    _physical_keyboard = physical_keyboard;
     Composer composer = composer_of(script);
     /* Finish the old composition before switching the flag, so leaving a
        Chinese layout cannot commit its pinyin into the editor. */
@@ -118,6 +121,11 @@ public final class KeyEventHandler
     return _composer instanceof Pinyin && ((Pinyin)_composer).is_v_mode();
   }
 
+  private boolean is_predicting()
+  {
+    return _composer instanceof Pinyin && ((Pinyin)_composer).is_prediction_mode();
+  }
+
   void cancel_composition()
   {
     if (!has_composition())
@@ -140,7 +148,8 @@ public final class KeyEventHandler
       original events, including the device's shortcuts and modifier state. */
   boolean physical_key_down(KeyEvent event)
   {
-    if (!event.hasNoModifiers() && !event.hasModifiers(KeyEvent.META_SHIFT_ON))
+    boolean shifted = event.hasModifiers(KeyEvent.META_SHIFT_ON);
+    if (!event.hasNoModifiers() && !shifted)
       return false;
     boolean composing = has_composition();
     boolean first_press = event.getRepeatCount() == 0;
@@ -189,6 +198,15 @@ public final class KeyEventHandler
       }
     }
     int c = event.getUnicodeChar();
+    if (shifted && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
+    {
+      InputConnection conn = _recv.getCurrentInputConnection();
+      if (conn == null)
+        return false;
+      finish_composition();
+      commit_text(conn, String.valueOf((char)Character.toUpperCase(c)));
+      return true;
+    }
     if (is_calculating())
     {
       if (c == '=')
@@ -218,7 +236,7 @@ public final class KeyEventHandler
     String punctuation = physical_chinese_punctuation(c);
     if (punctuation != null)
     {
-      if (composing)
+      if (composing && !is_predicting())
         accept_physical_candidate(0);
       send_text(punctuation);
       return true;
@@ -391,6 +409,11 @@ public final class KeyEventHandler
       dictionary suggestions. */
   void finish_composition()
   {
+    if (is_predicting())
+    {
+      cancel_composition();
+      return;
+    }
     String text = _composer.text();
     if (text.length() == 0)
       return;
@@ -433,6 +456,8 @@ public final class KeyEventHandler
   /** Selection has been updated. */
   public void selection_updated(int oldSelStart, int newSelStart, int newSelEnd)
   {
+    if (is_predicting() && (oldSelStart != newSelStart || newSelStart != newSelEnd))
+      cancel_composition();
     _autocap.selection_updated(oldSelStart, newSelStart);
     _typedword.selection_updated(oldSelStart, newSelStart, newSelEnd);
   }
@@ -652,6 +677,8 @@ public final class KeyEventHandler
       }
       return;
     }
+    if (_physical_keyboard)
+      return;
     String old = _typedword.get();
     int cur_rel = _typedword.cursor_relative();
     replace_surrounding_text(old.length() + cur_rel, -cur_rel, candidate.text);
@@ -673,7 +700,7 @@ public final class KeyEventHandler
        to the dictionary, so that words are still suggested while the
        composition is live. */
     List<Composer.Candidate> candidates = _composer.candidates();
-    if (_composing_on_keyboard || !candidates.isEmpty())
+    if (_physical_keyboard || _composing_on_keyboard || !candidates.isEmpty())
     {
       _suggestions.composition_candidates(candidates);
       return;
@@ -786,13 +813,25 @@ public final class KeyEventHandler
       return;
     if (_composer instanceof Pinyin && !has_composition())
     {
-      CharSequence before = null;
+      _composer.set_context("");
       if (!_recv.is_password_editor())
       {
-        try { before = conn.getTextBeforeCursor(64, 0); }
-        catch (RuntimeException e) { /* Some editors reject surrounding-text queries. */ }
+        if (text.equalsIgnoreCase("i"))
+        {
+          if (!_typedword.is_selection_not_empty())
+            set_prediction_context((Pinyin)_composer, conn);
+        }
+        else
+        {
+          try
+          {
+            CharSequence before = conn.getTextBeforeCursor(64, 0);
+            if (before != null)
+              _composer.set_context(before.toString());
+          }
+          catch (RuntimeException e) { /* Some editors reject surrounding-text queries. */ }
+        }
       }
-      _composer.set_context(before == null ? "" : before.toString());
     }
     if (_composer.type(text))
     {
@@ -800,6 +839,40 @@ public final class KeyEventHandler
       return;
     }
     finish_composition();
+    commit_text(conn, text);
+  }
+
+  private void set_prediction_context(Pinyin pinyin, InputConnection conn)
+  {
+    try
+    {
+      ExtractedText extracted = get_cursor_pos(conn);
+      if (extracted != null && extracted.selectionStart != extracted.selectionEnd)
+        return;
+      if (extracted != null && extracted.text != null && extracted.startOffset == 0
+          && extracted.partialStartOffset < 0 && extracted.selectionStart >= 0
+          && extracted.selectionStart <= extracted.text.length())
+      {
+        pinyin.set_prediction_context(extracted.text, extracted.selectionStart, true);
+        return;
+      }
+    }
+    catch (RuntimeException e) { /* The editor may not support extracted text. */ }
+    try
+    {
+      CharSequence before = conn.getTextBeforeCursor(4096, 0);
+      if (before == null)
+        return;
+      pinyin.set_context(before.toString());
+      CharSequence after = conn.getTextAfterCursor(4096, 0);
+      if (after != null)
+        pinyin.set_prediction_context(before.toString() + after, before.length(), false);
+    }
+    catch (RuntimeException e) { /* Keep any usable text already read before the cursor. */ }
+  }
+
+  void commit_text(InputConnection conn, String text)
+  {
     _autocap.typed(text);
     _typedword.typed(text);
     conn.commitText(text, 1);
@@ -854,8 +927,7 @@ public final class KeyEventHandler
 
   static ExtractedTextRequest _move_cursor_req = null;
 
-  /** Query the cursor position. The extracted text is empty. Returns [null] if
-      the editor doesn't support this operation. */
+  /** Query the cursor position and any text the editor supplies. */
   ExtractedText get_cursor_pos(InputConnection conn)
   {
     if (_move_cursor_req == null)
@@ -1127,6 +1199,11 @@ public final class KeyEventHandler
       if (candidates.size() > 0)
       {
         suggestion_entered(candidates.get(0));
+        return;
+      }
+      if (is_predicting())
+      {
+        cancel_composition();
         return;
       }
       finish_composition();

@@ -8,7 +8,7 @@
 
 从 [GitHub 发行版](https://github.com/limnop/ukb-chinese-input/releases/latest) 下载 APK，支持 Android 5.0 及以上系统。
 
-[查看 2.4.0 更新说明](doc/releases/v2.4.0.md)
+[查看 2.5.1 更新说明](doc/releases/v2.5.1.md) · [2.5.0 更新说明](doc/releases/v2.5.0.md)
 
 | 安装包 | 用途 | Android 包名 |
 | --- | --- | --- |
@@ -65,8 +65,9 @@
 | ↑ / ↓ 或 Page Up / Page Down | 候选翻页 |
 | ← / →、Backspace、Delete | 编辑输入中的拼音 |
 | Esc / Enter | 取消当前拼音 / 上屏原始拼音 |
-| Shift + C | 复制选中的内容 |
-| Shift + V | 粘贴剪贴板。已配置 SyncClipboard 时先检查远端，有新内容就下载后粘贴。远端已同步或连接失败时使用本地剪贴板 |
+| Ctrl + C 或 Alt + C | 复制选中的内容 |
+| Ctrl + V 或 Alt + V | 粘贴剪贴板。已配置 SyncClipboard 时先检查远端，有新内容就下载后粘贴。远端已同步或连接失败时使用本地剪贴板 |
+| Shift + 字母 | 直接输入大写字母 |
 | `{` / `}` | 分别输入 `「` 和 `」` |
 | 连按两次 `v` | 打开居中的半透明表情选择器 |
 | `-` / `_` 和 `=` / `+` | 在表情选择器中切到上一个或下一个分类 |
@@ -82,12 +83,23 @@
 scrcpy --keyboard=uhid
 ```
 
+如果 Linux 上的电脑输入法拦截了 Ctrl 或 Alt 快捷键，可以让 scrcpy 使用 X11 并禁用窗口的输入法集成。
+
+```sh
+env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
+    scrcpy --keyboard=uhid
+```
+
+要将左 Alt + C / V 也传给 UKB，请在命令末尾加上 `--shortcut-mod=lsuper`。scrcpy 默认将左 Alt 用作自身的快捷键修饰键。[scrcpy 快捷键文档](https://github.com/Genymobile/scrcpy/blob/master/doc/shortcuts.md)
+
 首次连接时，在 Android 的「实体键盘」设置中为 scrcpy 键盘选择与电脑匹配的布局。打开手机上的文本框并在 scrcpy 窗口内打字，即可使用上面的悬浮候选栏和快捷键。UHID 会让 Android 将电脑键盘识别为实体设备。参见 [scrcpy 键盘文档](https://github.com/Genymobile/scrcpy/blob/master/doc/keyboard.md#uhid)。
 
-### U / V 模式
+### I / U / V 模式
 
 在拼音布局开始新的输入串时使用以下前缀：
 
+- **I 上下文联想**：先输入并确认本句的前半段，在拼音空闲时按 `i`。软键盘和实体键盘都会用本地词级语言模型根据光标前的本句文字给出续词候选。点按候选、按候选数字或空格，将续词插到光标处。按退格、Esc 或 Enter 关闭联想，继续打拼音也会退出联想。句首或模型找不到续词时，候选栏不会列出联想词。
+- **智能补逗号**：在可补逗号的位置，按 `i` 后选择逗号候选即可插入。段落中的逗号样式由光标两侧的同一段文字决定。已有逗号且全是半角时，中英文都补半角 `,`。如果段落含有全角逗号、尚无逗号，或应用提供的文字不足以判断，则补全角 `，`。
 - **U 拆字查字**：输入部件的拼音，如 `umumu` 可选“林”、`uriyue` 可选“明”、`uhuohuohuo` 可选“焱”。支持未输完时的补全和隔音符；部件同音时可能有多个字，完整匹配优先。此模式不包含笔画编码。
 - **V 计算与数字转换**：`v1+2*3` 得到 `7`，`v123.45` 提供“壹佰贰拾叁元肆角伍分”、中文数字和原数字。支持括号、负号、小数及 `+ - * / % ^`（乘除也可用 `× ÷`）。未完成或无效的算式保留为原式，不产生伪造结果。
 - 点击候选或空格上屏首选，V 模式也可按 `=` 上屏首选。V 模式的数字用于算式，不用于选词；U 模式保留数字选词。退格和方向键编辑输入，Esc 取消，Enter 按现有行为上屏原始输入串。
@@ -115,7 +127,7 @@ This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboa
 
 Get the release or debug APK from [GitHub Releases](https://github.com/limnop/ukb-chinese-input/releases/latest). The keyboard supports Android 5.0 and later. Use the release APK for daily typing. The debug APK has a separate Android application ID and can be installed alongside it. Open the app to enable and select the keyboard, then add a Pinyin or Zhuyin layout in settings.
 
-[Read the 2.4.0 release notes](doc/releases/v2.4.0.md).
+[Read the 2.5.1 release notes](doc/releases/v2.5.1.md) · [2.5.0 release notes](doc/releases/v2.5.0.md)
 
 ### Features in this fork
 
@@ -161,8 +173,9 @@ The bar floats over the editor without resizing it. When the editor reports a ca
 | Up / Down or Page Up / Page Down | Page through candidates |
 | Left / Right, Backspace, Delete | Edit the composition |
 | Esc / Enter | Cancel the composition / commit the raw pinyin |
-| Shift + C | Copy the selection |
-| Shift + V | Paste the clipboard. When SyncClipboard is configured, check for and download new remote content first. Use the local clipboard if the remote content is already synced or the check fails |
+| Ctrl + C or Alt + C | Copy the selection |
+| Ctrl + V or Alt + V | Paste the clipboard. When SyncClipboard is configured, check for and download new remote content first. Use the local clipboard if the remote content is already synced or the check fails |
+| Shift + letter | Type an uppercase letter directly |
 | `{` / `}` | Type 「 and 」 |
 | Press `v` twice in a row | Open the centered, translucent emoji picker |
 | `-` / `_` and `=` / `+` | Move to the previous or next emoji category |
@@ -174,7 +187,20 @@ The picker outlines the active category and the selected emoji separately. The a
 
 Start scrcpy with `scrcpy --keyboard=uhid` over USB or wirelessly. On first connection, choose a layout for the scrcpy keyboard in Android’s physical keyboard settings that matches your computer’s layout. Focus a text field and type in the scrcpy window. UHID presents the computer keyboard to Android as a physical device. [scrcpy keyboard guide](https://github.com/Genymobile/scrcpy/blob/master/doc/keyboard.md#uhid).
 
-### U / V modes
+If your Linux desktop input method intercepts Ctrl or Alt shortcuts, launch scrcpy with X11 and disable input method integration for its window.
+
+```sh
+env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
+    scrcpy --keyboard=uhid
+```
+
+Append `--shortcut-mod=lsuper` to pass Left Alt + C / V through to UKB. By default, scrcpy reserves Left Alt for its own shortcuts. [scrcpy shortcut guide](https://github.com/Genymobile/scrcpy/blob/master/doc/shortcuts.md)
+
+### I / U / V modes
+
+After committing part of a sentence, press `i` with no active pinyin composition. The on-device word language model uses the current sentence before the caret to suggest what could come next. On the on-screen or physical keyboard, tap a candidate, press its number, or press Space to insert the continuation at the caret. Backspace, Esc, and Enter dismiss the suggestions. Typing pinyin also exits prediction mode. No continuations appear at the start of a sentence or when the model finds no match.
+
+When a comma can be inserted at the caret, press `i` and select the comma candidate. The keyboard checks the current paragraph on both sides of the caret. If it contains at least one comma and all its commas are half-width, the candidate is `,` in both Chinese and English text. Use `，` by default when the paragraph contains a full-width comma, has no commas, or the app supplies too little text to determine the style.
 
 Start a new composition on the Pinyin layout with `u` for component-pinyin
 lookup (`umumu` → choose 林, `uriyue` → 明), or `v` for calculations

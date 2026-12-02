@@ -1,5 +1,6 @@
 package juloo.keyboard2.staged;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -11,6 +12,7 @@ public final class Pinyin implements Composer
   public interface Engine
   {
     List<Composer.Candidate> candidates(String input, String context);
+    List<Composer.Candidate> predict_continuation(String context);
     void record_selection(String input, String word, String context);
   }
 
@@ -19,11 +21,17 @@ public final class Pinyin implements Composer
   private final StringBuilder _keys = new StringBuilder();
   private int _cursor;
   private String _context = "";
+  private boolean _predicting;
+  private String _prediction_comma;
 
   @Override public boolean type(String text)
   {
     if (text.isEmpty()) return false;
-    String proposed = new StringBuilder(_keys).insert(_cursor, text).toString();
+    boolean replacing_prediction = is_prediction_mode();
+    boolean start_prediction = (_keys.length() == 0 || replacing_prediction)
+        && text.equalsIgnoreCase("i");
+    String proposed = replacing_prediction ? text
+        : new StringBuilder(_keys).insert(_cursor, text).toString();
     boolean calculator = proposed.charAt(0) == 'v' || proposed.charAt(0) == 'V';
     for (int i = 0; i < text.length(); i++)
     {
@@ -32,6 +40,14 @@ public final class Pinyin implements Composer
           || c == '\'' || c == '\u2019'
           || (calculator && "0123456789+-*/%^.()×÷".indexOf(c) >= 0))) return false;
     }
+    if (replacing_prediction)
+    {
+      _keys.setLength(0);
+      _cursor = 0;
+    }
+    _predicting = start_prediction;
+    if (!_predicting)
+      _prediction_comma = null;
     for (int i = 0; i < text.length(); i++)
     {
       char c = text.charAt(i);
@@ -41,15 +57,18 @@ public final class Pinyin implements Composer
   }
 
   public boolean is_v_mode() { return _keys.length() > 0 && _keys.charAt(0) == 'v'; }
+  public boolean is_prediction_mode() { return _predicting; }
   public boolean is_special_mode()
   {
-    return _keys.length() > 0 && (_keys.charAt(0) == 'u' || _keys.charAt(0) == 'v');
+    return is_prediction_mode() || is_v_mode() || (_keys.length() > 0 && _keys.charAt(0) == 'u');
   }
 
   @Override public boolean backspace()
   {
     if (_cursor == 0) return false;
     _keys.deleteCharAt(--_cursor);
+    _predicting = false;
+    _prediction_comma = null;
     return true;
   }
 
@@ -67,14 +86,80 @@ public final class Pinyin implements Composer
   @Override public List<Composer.Candidate> candidates()
   {
     Engine current = engine;
-    return current == null || _keys.length() == 0
-        ? Collections.<Composer.Candidate>emptyList()
-        : current.candidates(text(), _context);
+    if (_keys.length() == 0)
+      return Collections.emptyList();
+    if (!is_prediction_mode())
+      return current == null ? Collections.emptyList() : current.candidates(text(), _context);
+    String context = sentence_context(_context);
+    if (context.isEmpty())
+      return Collections.emptyList();
+    List<Composer.Candidate> words = current == null ? Collections.emptyList()
+      : current.predict_continuation(context);
+    if (_prediction_comma == null)
+      return words;
+    List<Composer.Candidate> candidates = new ArrayList<>(words);
+    candidates.add(Math.min(1, candidates.size()), new Composer.Candidate(_prediction_comma));
+    return candidates;
   }
 
   @Override public void set_context(String context)
   {
     _context = context_tail(context);
+    _prediction_comma = null;
+  }
+
+  /** Prepare a comma candidate from the paragraph surrounding the insertion point. */
+  public void set_prediction_context(CharSequence text, int cursor, boolean complete)
+  {
+    int tail = Math.max(0, cursor - 64);
+    if (tail > 0 && Character.isLowSurrogate(text.charAt(tail)))
+      tail++;
+    set_context(text.subSequence(tail, cursor).toString());
+    int start = cursor;
+    while (start > 0 && !paragraph_break(text.charAt(start - 1)))
+      start--;
+    int end = cursor;
+    while (end < text.length() && !paragraph_break(text.charAt(end)))
+      end++;
+
+    int left = cursor;
+    while (left > start && Character.isWhitespace(text.charAt(left - 1)))
+      left--;
+    int right = cursor;
+    while (right < end && Character.isWhitespace(text.charAt(right)))
+      right++;
+    if (left == start || !clause_end(Character.codePointBefore(text, left))
+        || (right < end && !clause_start(Character.codePointAt(text, right))))
+      return;
+
+    _prediction_comma = "，";
+    if (!complete && (start == 0 || end == text.length()))
+      return;
+    boolean has_ascii_comma = false;
+    for (int i = start; i < end; i++)
+    {
+      char c = text.charAt(i);
+      if (c == '，')
+        return;
+      has_ascii_comma |= c == ',';
+    }
+    if (has_ascii_comma)
+      _prediction_comma = ",";
+  }
+
+  private static boolean paragraph_break(char c)
+  {
+    return c == '\r' || c == '\n' || c == '\u2028' || c == '\u2029';
+  }
+
+  private static boolean clause_end(int c)
+  {
+    return Character.isLetterOrDigit(c) || "”’」』）】)]\"'".indexOf(c) >= 0;
+  }
+
+  private static boolean clause_start(int c)
+  {
+    return Character.isLetterOrDigit(c) || "“‘「『（【([\"'".indexOf(c) >= 0;
   }
 
   private static String context_tail(String text)
@@ -85,6 +170,26 @@ public final class Pinyin implements Composer
     return text.substring(start);
   }
 
+  /** Keep the current sentence and ignore separators at the cursor. */
+  private static String sentence_context(String text)
+  {
+    String boundaries = "。！？．｡!?….\r\n\u2028\u2029";
+    int end = text.length();
+    while (end > 0)
+    {
+      char c = text.charAt(end - 1);
+      if (boundaries.indexOf(c) >= 0)
+        return "";
+      if (!Character.isSpaceChar(c) && c != '\t' && "，,、：:；;」』”’）)]】".indexOf(c) < 0)
+        break;
+      end--;
+    }
+    int start = end;
+    while (start > 0 && boundaries.indexOf(text.charAt(start - 1)) < 0)
+      start--;
+    return text.substring(start, end);
+  }
+
   @Override public String accept(Composer.Candidate candidate)
   {
     int consumed = candidate.consumed <= 0 ? _keys.length()
@@ -92,6 +197,8 @@ public final class Pinyin implements Composer
     Engine current = engine;
     if (current != null && consumed > 0 && !is_special_mode())
       current.record_selection(_keys.substring(0, consumed), candidate.text, _context);
+    _predicting = false;
+    _prediction_comma = null;
     _context = context_tail(_context + candidate.text);
     _keys.delete(0, consumed);
     _cursor = Math.max(0, _cursor - consumed);
@@ -108,5 +215,7 @@ public final class Pinyin implements Composer
     _keys.setLength(0);
     _cursor = 0;
     _context = "";
+    _predicting = false;
+    _prediction_comma = null;
   }
 }

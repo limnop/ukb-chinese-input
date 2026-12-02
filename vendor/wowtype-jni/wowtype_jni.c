@@ -80,7 +80,7 @@ Java_juloo_keyboard2_staged_WowtypePinyinEngine_nativeNew(
 
 JNIEXPORT jobjectArray JNICALL
 Java_juloo_keyboard2_staged_WowtypePinyinEngine_nativeInput(
-    JNIEnv *env, jclass cls, jlong raw_engine, jstring input, jint limit)
+    JNIEnv *env, jclass cls, jlong raw_engine, jstring input, jint limit, jboolean predict)
 {
   (void)cls;
   WowtypeEngineHandle *engine = (WowtypeEngineHandle *)(intptr_t)raw_engine;
@@ -95,8 +95,13 @@ Java_juloo_keyboard2_staged_WowtypePinyinEngine_nativeInput(
     release_utf(env, input, code);
     return empty;
   }
-  WowtypeCandidates *candidates = code[0] == 'v'
-      ? wowtype_calc_candidates(code + 1) : wowtype_engine_input(engine, code);
+  WowtypeCandidates *candidates;
+  if (predict)
+    candidates = wowtype_engine_associate(engine, limit > 0 ? (size_t)limit : 0);
+  else if (code[0] == 'v')
+    candidates = wowtype_calc_candidates(code + 1);
+  else
+    candidates = wowtype_engine_input(engine, code);
   if (candidates == NULL) {
     jobjectArray empty = (*env)->NewObjectArray(env, 0, string_class, NULL);
     release_utf(env, input, code);

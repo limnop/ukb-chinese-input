@@ -103,6 +103,25 @@ public class Smoke extends Instrumentation {
    }
    if (!bundledHistory.equals(readFile(history)))
     throw new AssertionError("Bundled shortcuts polluted pinyin history");
+   String[][] predictions = {{"昨天回家了。今天下午，", "今天下午"},
+       {"我们一起", "我们一起"}, {"中华人民共和国。", ""}};
+   List<String> previous = Collections.emptyList();
+   for (String[] sample : predictions) {
+    p = new Pinyin();
+    p.set_context(sample[0]);
+    p.type("i");
+    List<Composer.Candidate> cs = p.candidates();
+    if (cs.isEmpty() != sample[1].isEmpty())
+     throw new AssertionError("Unexpected prediction availability: " + sample[0]);
+    List<String> words = new ArrayList<>();
+    for (Composer.Candidate c : cs) words.add(c.text);
+    if (!cs.isEmpty() && (words.equals(previous) || !p.accept(cs.get(0)).isEmpty()))
+     throw new AssertionError("Prediction reused stale context or retained the trigger");
+    log.append("i " + sample[0] + " -> " + words + "\n");
+    previous = words;
+   }
+   if (!bundledHistory.equals(readFile(history)))
+    throw new AssertionError("Prediction polluted pinyin history");
    result.putString("stream",log+"PASS\n");finish(-1,result);
   } catch(Throwable e){result.putString("stream",log+"FAIL "+e);finish(0,result);}
  }

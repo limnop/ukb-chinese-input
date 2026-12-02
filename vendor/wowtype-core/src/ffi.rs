@@ -227,6 +227,35 @@ pub unsafe extern "C" fn wowtype_engine_predict_next(
     }
 }
 
+/// Predict continuations for the text supplied by wowtype_engine_set_context.
+#[no_mangle]
+pub unsafe extern "C" fn wowtype_engine_associate(
+    engine: *const WowtypeEngineHandle,
+    limit: usize,
+) -> *mut WowtypeCandidates {
+    if engine.is_null() {
+        set_last_error("engine is null");
+        return ptr::null_mut();
+    }
+    match panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        let engine = &unsafe { &*engine }.engine;
+        let context = engine.context();
+        let texts: Vec<_> = engine
+            .associate(&context, "", limit)
+            .into_iter()
+            .filter_map(|word| CString::new(word).ok())
+            .collect();
+        let scores = vec![0.0; texts.len()];
+        Box::into_raw(Box::new(WowtypeCandidates::plain(texts, scores)))
+    })) {
+        Ok(candidates) => candidates,
+        Err(_) => {
+            set_last_error("panic in wowtype_engine_associate");
+            ptr::null_mut()
+        }
+    }
+}
+
 /// 记录一次选词，用于历史特征。返回 0 表示成功。
 #[no_mangle]
 pub unsafe extern "C" fn wowtype_engine_record_selection(
@@ -1230,7 +1259,7 @@ pub extern "C" fn wowtype_abi_version() -> c_int {
 
 /// C 接口版本，和 `wowtype_core.h` 里的 `WOWTYPE_ABI_VERSION_*` 一致（测试会比对）。
 pub const ABI_VERSION_MAJOR: c_int = 1;
-pub const ABI_VERSION_MINOR: c_int = 12;
+pub const ABI_VERSION_MINOR: c_int = 13;
 
 /// WowType 版本号字符串。
 #[no_mangle]
