@@ -201,6 +201,9 @@
     <string name="candidates_rubytext_toggle">Show the reading of the candidates</string>
     <string name="dictionary_switcher_title">Change language</string>
     <string name="pref_physical_keyboard_behavior">Physical keyboard behavior (including scrcpy UHID)</string>
+    <string name="pref_emoji_columns_virtual">Emoji columns in virtual keyboard mode</string>
+    <string name="pref_emoji_columns_physical">Emoji columns in physical keyboard mode</string>
+    <string name="pref_emoji_columns_auto">Automatic</string>
     <string name="pref_physical_keyboard_behavior_compose">Physical keyboard mode (floating pinyin candidates)</string>
     <string name="physical_keyboard_mode_chinese">Chinese input. Tap Shift by itself to switch to English.</string>
     <string name="pref_physical_keyboard_behavior_hide">Hide everything</string>

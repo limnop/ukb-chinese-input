@@ -19,8 +19,10 @@ public class EditorConfigTest
       editor.should_show_candidates_view = (flags & 16) != 0;
       assertEquals(true, editor.show_candidate_row("pinyin", suggestions, split));
       assertEquals(true, editor.show_candidate_row("zhuyin", suggestions, split));
+      assertEquals(false, editor.show_candidate_row(null, suggestions, split));
+      assertEquals(false, editor.show_candidate_row("latin", suggestions, split));
       assertEquals(suggestions && !split && !editor.numeric_layout && !editor.password_editor,
-          editor.show_candidate_row(null, suggestions, split));
+          editor.show_candidate_row("cyrillic", suggestions, split));
     }
   }
 

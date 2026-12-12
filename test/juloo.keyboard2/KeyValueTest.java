@@ -67,6 +67,21 @@ public class KeyValueTest
   }
 
   @Test
+  public void spacebar_cursor_swipes_require_extra_horizontal_travel()
+  {
+    KeyValue space = KeyValue.getKeyByName("space");
+    KeyValue left = KeyValue.getKeyByName("cursor_left");
+    KeyValue right = KeyValue.getKeyByName("cursor_right");
+    assertFalse(Pointers.can_start_swipe(space, left, -70, 65, 32));
+    assertFalse(Pointers.can_start_swipe(space, right, 70, 65, 32));
+    assertTrue(Pointers.can_start_swipe(space, left, -97, 65, 32));
+    assertTrue(Pointers.can_start_swipe(space, right, 97, 65, 32));
+    assertTrue(Pointers.can_start_swipe(
+        space, KeyValue.getKeyByName("switch_forward"), 0, 65, 32));
+    assertTrue(Pointers.can_start_swipe(KeyValue.getKeyByName("a"), left, -65, 65, 32));
+  }
+
+  @Test
   public void numpad_script()
   {
     assertEquals(apply_numpad_script("hindu-arabic"), "٠١٢٣٤٥٦٧٨٩");

@@ -24,7 +24,7 @@ platforms and other rights holders.
 ## WowType Rust core
 
 `vendor/wowtype-core/` is derived from [Gloridust/WowType](https://github.com/Gloridust/WowType),
-v0.6.0, commit `bb2a04fd573f1e5f2444ee68f8f71b7ea429b3c5`. The upstream `core/Cargo.toml`
+v0.7.16, commit `86ba6b7a42d4d32d3287ed22e4e1fbc08258059f`. The upstream `core/Cargo.toml`
 declares `MIT OR Apache-2.0`. The license texts are included in
 `vendor/wowtype-core/licenses/`.
 

@@ -4,10 +4,9 @@
 fork，目标是在这块轻量键盘上做出可用的中文输入（拼音 + 注音），并顺手修掉候选栏
 在中文场景下的交互问题。当前工作分支：`feature/chinese-input`。
 
-- 本地路径：`~/Projects/ukb-chinese-input`（2026-11-11 从 `~/wb-workspaces/wb- 14/` 迁出，原因见下）
 - 包名：`juloo.keyboard2`（版本 2.1.0）。`applicationId` 与上游相同，签名也沿用上游的
   release.keystore，所以它和上游版**不能共存**，装上去就是覆盖升级
-- 目标设备：Redmi K70（HyperOS 3 / Android 16）
+- 目标设备：Android 16 测试机
 - 上游：`https://github.com/bqv/Unexpected-Keyboard.git`（由 `origin` 指向，带 ~110 个远端分支）
 - 本地提交：`feature/chinese-input` 比 `origin/feature/chinese-input` 多 4 个提交
 
@@ -37,16 +36,13 @@ git clone <本地或远端地址> && cd ukb-chinese-input
 > 豁免（与 trime 项目同样的处理）。**换机器或再次搬路径后必须更新这条豁免**，
 > 否则构建第一批就失败。
 
-> **注意 2：路径不能带空格。** 仓库原先在 `~/wb-workspaces/wb- 14/` 下（"wb- 14" 里有
-> 个空格），AAPT 处理带空格路径会出错，当时靠 rsync 同步到 `/tmp/ukb-build/` 再编译。
-> 现已迁到 `~/Projects/ukb-chinese-input`，**可以直接原地构建**。如果日后再挪到带空格的
-> 路径，记得恢复"同步到无空格目录再构建"的做法。
+> **注意 2：构建路径避免使用空格。** AAPT 在带空格的路径下可能出错，可将仓库放在无空格目录中构建。
 
 ---
 
 ## 2. 安装与调试（真机）
 
-设备：Redmi K70（`23113RKC6C` / vermeer），HyperOS 3 / Android 16，无线调试。
+设备：Android 16 测试机，无线调试。
 
 ```bash
 adb connect <IP>:5555
@@ -262,9 +258,9 @@ java -cp "$AJ:out:$CLS" juloo.keyboard2.dict.Probe assets/zh_pinyin.dat "xi'an" 
 是提交的——没有它构建出来是空壳。
 
 **release APK 校验和**：
-- 装到 10.81.132.233:5555 的那版（迁路径前构建）：
+- 装到测试机的版本（迁路径前构建）：
   `8d852f0bfd608c7a0c3e48131a7cc7da34aa684eab4395eb16d04761dff6bb45`
-- 迁到 `~/Projects` 后原地重构建的版本：
+- 迁移目录后原地重构建的版本：
   `3c453976683013a53cfd1f59e85b400fb84366dd3cabae87216cfc0bef17ee4d`
 - 两者源码相同，哈希不同来自 ZIP 内嵌时间戳，功能无差别。
 

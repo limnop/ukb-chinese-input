@@ -20,8 +20,8 @@ android {
     applicationId = "juloo.keyboard2"
     minSdk = 21
     targetSdk { version = release(36) }
-    versionCode = 67
-    versionName = "2.5.2"
+    versionCode = 69
+    versionName = "2.7.0"
   }
 
   sourceSets {
@@ -98,6 +98,7 @@ android {
 val generateWowtypeLexicon by tasks.registering(Exec::class) {
   inputs.file(projectDir.resolve("scripts/prepare-wowtype-data.py"))
   inputs.dir(projectDir.resolve("vendor/wowtype-data"))
+  inputs.file(projectDir.resolve("assets/wowtype_shijing.tsv"))
   outputs.dir(layout.buildDirectory.dir("generated-wowtype-assets"))
   workingDir = projectDir
   commandLine("python3", "scripts/prepare-wowtype-data.py")

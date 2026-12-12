@@ -6,7 +6,6 @@ import android.os.Build.VERSION;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.TextUtils;
 import android.text.TextPaint;
 import android.text.style.CharacterStyle;
 import android.text.style.RelativeSizeSpan;
@@ -72,6 +71,7 @@ public class CandidatesView extends LinearLayout
   GridAdapter _grid_adapter;
   boolean _expanded = false;
   boolean _compact;
+  private int _compact_width_limit;
   boolean _numbered;
 
   /** Label size of a candidate and of its annotation, or 0 before
@@ -113,12 +113,7 @@ public class CandidatesView extends LinearLayout
     if (w != oldw)
     {
       _width = w;
-      if (_compact)
-      {
-        _page_start = 0;
-        rebuild_page();
-      }
-      else
+      if (!_compact)
         layout_cells();
     }
   }
@@ -130,7 +125,7 @@ public class CandidatesView extends LinearLayout
   void layout_cells()
   {
     int n = page_size();
-    if (n == 0 || _width == 0)
+    if (_compact || n == 0 || _width == 0)
       return;
     int avail = _width - getPaddingEnd();
     int gap = getResources().getDimensionPixelSize(R.dimen.candidates_gap);
@@ -139,8 +134,6 @@ public class CandidatesView extends LinearLayout
        candidate: a list longer than the row would otherwise take the minimum
        width for every cell and leave the row short of its end. */
     int slot = Math.max(min, avail / Math.min(n, Math.max(1, avail / min)));
-    if (_compact)
-      slot = Math.max(0, compact_width() / n);
     /* Only build the cells that can be seen; [on_scroll] adds the rest when
        the row nears its end. Prefix candidates can number in the hundreds and
        inflating all of them on every keystroke made typing stall. */
@@ -154,17 +147,8 @@ public class CandidatesView extends LinearLayout
       /* A word or phrase longer than one character must not be squeezed into
          the shared slot: give that cell the width its text needs and let the
          row scroll instead. */
-      int w = width;
-      TextView text = (TextView)cell.findViewById(R.id.candidate_text);
-      if (!_compact && _candidate_size > 0 && text != null)
-        w = Math.max(w, (int)(text.getText().length() * _candidate_size * 1.1f)
-            + 2 * gap);
-      ViewGroup.LayoutParams lp = cell.getLayoutParams();
-      if (lp.width != w)
-      {
-        lp.width = w;
-        cell.setLayoutParams(lp);
-      }
+      if (cell.getMinimumWidth() != width)
+        cell.setMinimumWidth(width);
     }
   }
 
@@ -323,8 +307,6 @@ public class CandidatesView extends LinearLayout
       }
       else
         text.setText(Emoji.styleCandidate(getContext(), candidate.text, candidate.text));
-      if (_compact)
-        text.setEllipsize(TextUtils.TruncateAt.END);
       /* Annotations are never drawn, so their content is not built at all:
          no SpannableString, no per-cell layout parameters. */
       cell.findViewById(R.id.candidate_annotation).setVisibility(View.GONE);
@@ -362,7 +344,7 @@ public class CandidatesView extends LinearLayout
   int per_page()
   {
     if (_compact)
-      return Math.max(1, Math.min(9, compact_width() / dp(64)));
+      return Math.max(1, Math.min(9, _compact_width_limit / dp(64)));
     int min = getResources().getDimensionPixelSize(R.dimen.candidates_min_width);
     return Math.max(CELLS_PER_PAGE, _width / Math.max(1, min));
   }
@@ -427,6 +409,10 @@ public class CandidatesView extends LinearLayout
   {
     _script = script == null ? "" : script;
     _compact = compact;
+    LinearLayout.LayoutParams scroll = (LinearLayout.LayoutParams)_scroll.getLayoutParams();
+    scroll.width = compact ? LayoutParams.WRAP_CONTENT : 0;
+    scroll.weight = compact ? 0 : 1;
+    _scroll.setLayoutParams(scroll);
     collapse();
     ensure_siblings();
     _keyboard_view.setVisibility(compact ? View.GONE : View.VISIBLE);
@@ -441,9 +427,15 @@ public class CandidatesView extends LinearLayout
     return Math.round(value * getResources().getDisplayMetrics().density);
   }
 
-  private int compact_width()
+  void set_compact_width_limit(int width)
   {
-    return _width - getPaddingStart() - getPaddingEnd();
+    int previous = per_page();
+    _compact_width_limit = width;
+    if (_compact && previous != per_page())
+    {
+      _page_start = 0;
+      rebuild_page();
+    }
   }
 
   /** Set the height of the suggestion row and the text size. */
@@ -456,8 +448,6 @@ public class CandidatesView extends LinearLayout
     /* Shorter than a keyboard row. The label sizes below are still derived
        from the full row height: shrinking the bar must not shrink the
        candidates with it. */
-    p.height = _compact ? dp(40) : (int)(row_height * 0.72f);
-    setLayoutParams(p);
     // Match the size of labels on the keyboard.
     _text_size = row_height * config.characterSize * config.labelTextSize;
     _annotation_size = _text_size * 0.4f;
@@ -465,6 +455,15 @@ public class CandidatesView extends LinearLayout
        fixed. Auto-sizing used to shrink a long word until it was unreadable. */
     _candidate_size = _compact ? TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
         17, getResources().getDisplayMetrics()) : _text_size * 1.15f;
+    TextView sample = new TextView(getContext(), null, 0, R.style.candidates_text);
+    sample.setTextSize(TypedValue.COMPLEX_UNIT_PX, _candidate_size);
+    sample.setText("国Ag");
+    sample.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+    int inset = getResources().getDimensionPixelSize(R.dimen.candidates_margin_vertical)
+        + getResources().getDimensionPixelSize(R.dimen.candidates_suggestions_padding);
+    p.height = Math.max(_compact ? dp(40) : (int)(row_height * 0.72f),
+        sample.getMeasuredHeight() + 2 * inset);
+    setLayoutParams(p);
     update_mode_indicator();
     for (int i = 0; i < _row.getChildCount(); i++)
     {

@@ -49,6 +49,8 @@ public final class KeyEventHandler
   boolean _composing_on_keyboard = false;
   /** Physical keyboard candidates only come from a live composition. */
   boolean _physical_keyboard = false;
+  /** Latin input commits characters directly, without dictionary suggestions. */
+  private boolean _latin_input = true;
   /** Wait for new input after leaving a Chinese layout. */
   private boolean _waiting_for_layout_input;
   /** A gesture started on an arrow key while a Chinese composition is live.
@@ -90,6 +92,7 @@ public final class KeyEventHandler
   {
     _physical_keyboard = physical_keyboard;
     boolean chinese = KeyboardData.is_chinese_script(script);
+    boolean latin = KeyboardData.is_latin_input(script);
     boolean leaving_chinese = _composing_on_keyboard && !chinese;
     if (leaving_chinese)
       _waiting_for_layout_input = true;
@@ -97,11 +100,16 @@ public final class KeyEventHandler
     /* Finish with the previous composer's commit behavior. */
     if (composer.getClass() != _composer.getClass())
     {
-      finish_composition();
+      if (is_predicting())
+        cancel_composition();
+      else
+        finish_composition(latin);
       _composer = composer;
     }
     _composing_on_keyboard = chinese;
-    if (leaving_chinese)
+    boolean entering_latin = !_latin_input && latin;
+    _latin_input = latin;
+    if (leaving_chinese || entering_latin)
       _suggestions.composition_candidates(Collections.emptyList());
   }
 
@@ -424,7 +432,7 @@ public final class KeyEventHandler
 
   private void finish_composition(boolean preserve_pinyin_case)
   {
-    if (is_predicting())
+    if (!preserve_pinyin_case && is_predicting())
     {
       cancel_composition();
       return;
@@ -550,6 +558,12 @@ public final class KeyEventHandler
         && has_composition() && is_enter_key(key);
     boolean keep_for_caps_lock = _composer instanceof Pinyin
         && key.getKind() == KeyValue.Kind.Event && key.getEvent() == KeyValue.Event.CAPS_LOCK;
+    /* Let set_layout_script finish pinyin once the destination script is known. */
+    boolean keep_for_layout_switch = _composer instanceof Pinyin
+        && key.getKind() == KeyValue.Kind.Event
+        && (key.getEvent() == KeyValue.Event.SWITCH_FORWARD
+            || key.getEvent() == KeyValue.Event.SWITCH_BACKWARD
+            || key.getEvent() == KeyValue.Event.SWITCH_TEXT);
     /* A long swipe on an arrow key can be reinterpreted by Pointers as a
        neighbouring key (a letter, a digit, a layout switch). Swallow that
        stray key: the caret has reached the edge of the pinyin and waits
@@ -585,7 +599,7 @@ public final class KeyEventHandler
           finish_composition();
         break;
       default:
-        if (!keep_for_nav && !keep_for_caps_lock)
+        if (!keep_for_nav && !keep_for_caps_lock && !keep_for_layout_switch)
           finish_composition(swallow_enter);
         break;
     }
@@ -617,7 +631,12 @@ public final class KeyEventHandler
       case String: send_text(key.getString()); break;
       case Event:
         if (!swallow_enter)
+        {
           _recv.handle_event_key(key.getEvent());
+          // Switching between layouts of the same script keeps the composer.
+          if (keep_for_layout_switch)
+            finish_composition();
+        }
         break;
       case Keyevent:
         /* The letters are already on screen: don't also send the return key. */
@@ -695,7 +714,7 @@ public final class KeyEventHandler
       }
       return;
     }
-    if (_physical_keyboard || _composing_on_keyboard || _waiting_for_layout_input)
+    if (_physical_keyboard || _composing_on_keyboard || _latin_input || _waiting_for_layout_input)
       return;
     String old = _typedword.get();
     int cur_rel = _typedword.cursor_relative();
@@ -718,7 +737,7 @@ public final class KeyEventHandler
        to the dictionary, so that words are still suggested while the
        composition is live. */
     List<Composer.Candidate> candidates = _composer.candidates();
-    if (_physical_keyboard || _composing_on_keyboard || _waiting_for_layout_input
+    if (_physical_keyboard || _composing_on_keyboard || _latin_input || _waiting_for_layout_input
         || !candidates.isEmpty())
     {
       _suggestions.composition_candidates(candidates);
@@ -1232,7 +1251,7 @@ public final class KeyEventHandler
       }
       finish_composition();
     }
-    if (_space_bar_auto_complete && _suggestions.candidates.size() > 0
+    if (!_latin_input && _space_bar_auto_complete && _suggestions.candidates.size() > 0
         && !_typedword.is_selection_not_empty()
         && _typedword.cursor_relative() == 0)
       suggestion_entered(_suggestions.candidates.get(0).text + " ");

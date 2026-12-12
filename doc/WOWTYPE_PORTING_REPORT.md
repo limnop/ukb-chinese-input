@@ -14,7 +14,7 @@ WowType 的中文引擎主体是独立 Rust crate `core/`，不依赖 fcitx5；f
 
 ## 2. 克隆与仓库结构
 
-- 仓库已克隆到 `/home/limnop/Projects/wowtype`，使用 `git clone --recurse-submodules`。
+- 使用 `git clone --recurse-submodules` 克隆上游仓库。
 - `.gitmodules` 不存在，`git submodule status --recursive` 无输出；该快照没有 Git 子模块需要补拉。
 - 移植用的核心源码副本在当前仓库 `vendor/wowtype-core/`，含 ABI 头文件、核心模块和 Android 精简 Cargo 清单；上游快照仍保存在同级目录用于对照。
 - WowType 本身的完整外部语料/词库不在工作树内。当前 APK 的词库由项目现有 `assets/zh_pinyin.dat` 生成，词频至少 300 的 340,274 条保留，4 条高频数据无法切分而跳过；生成的 TSV 约 8.98 MB，压缩后 APK 中约 3.78 MB。代码按词的汉字数恢复拼音边界，以最长合法音节优先；平拼代码的固有歧义仍可能导致个别条目分音节不同于原意。

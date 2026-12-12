@@ -13,7 +13,7 @@
 //! 存盘时淘汰一些（[`save_history`]）：只用过一次、又很久没再用的不存；条数超过上限时不存最冷的。
 //! 不淘汰的话文件只会变长——用一两周就有九千多行，每次存盘都整份重写。
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -50,6 +50,17 @@ pub const PRUNE_HEAT: f64 = 1.0 / 32.0;
 /// 分几次选出来拼成的词第一次只记成「候选新词」，这么久以内再拼一次才收进用户词库（30 天，毫秒）。
 pub const NEW_WORD_TTL_MS: u64 = 30 * 24 * 3600 * 1000;
 
+/// 忘掉的词（候选框里 Ctrl+Delete）记多久（180 天，毫秒）、最多记几个。
+///
+/// Windows 上每个应用进程各有一个引擎，存盘前把别的进程存的读进来合并（[`load_history`]）。光从自己内存里
+/// 删掉的话，别的应用还记着这个词，下次合并又回来了；所以忘掉的词连同时间写进输入习惯（`f` 行），
+/// 各个进程合并时都把在这之前学到的去掉（[`apply_forgotten`]）。之后又用了、又学到的照常留着。
+pub const FORGOTTEN_TTL_MS: u64 = 180 * 24 * 3600 * 1000;
+pub const MAX_FORGOTTEN: usize = 2_000;
+
+/// 忘掉的词 -> 什么时候忘的（epoch 毫秒）。
+pub type Forgotten = HashMap<String, u64>;
+
 /// 按半衰期衰减后的次数（热度）。
 pub fn decayed(entry: HistoryEntry, at_ms: u64) -> f64 {
     let age = at_ms.saturating_sub(entry.last_used_ms) as f64;
@@ -71,6 +82,30 @@ pub struct NewWord {
     /// 第一次拼出来的时间（epoch 毫秒）。
     pub at_ms: u64,
 }
+
+/// 用户主动从候选框里选过的英文原串（`english.txt` 里没有的，如人名 `Verah`）。
+///
+/// 存的是用户选中时的写法，查的时候用小写（[`english_word_key`]）。只有回车上屏的原始字母串
+/// 永远不学（终端里的密码会明文留下）；从候选框里选是明确的「我要这个词」，可以学。
+#[derive(Clone, Debug, PartialEq)]
+pub struct EnglishWord {
+    /// 上屏写法（`Verah`）。用户下次打 `verah` 时用它还原大小写。
+    pub text: String,
+    /// 选用热度，和词的热度一样衰减。
+    pub entry: HistoryEntry,
+    /// 选够 [`crate::EngineConfig::auto_learn_threshold`] 次、已经收下（排到首选）。
+    /// 收下以后一直算数，热度衰减到门槛以下也不收回。
+    pub learned: bool,
+}
+
+/// 英文原串的查表键：纯 ASCII 字母、长度 2~32 的小写形式；不是这样的不学。
+pub fn english_word_key(text: &str) -> Option<String> {
+    ((2..=32).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_alphabetic()))
+        .then(|| text.to_ascii_lowercase())
+}
+
+/// 最多存这么多个用户英文原串（`e` 行），淘汰规则和词一样。
+pub const MAX_ENGLISH: usize = 5_000;
 
 /// 一次学习改了什么：改之前、改之后的值（None 是没有这一条）。撤销时只在现在的值还等于「之后」时
 /// 才改回「之前」，后来又被别的学习改过的不动。
@@ -102,6 +137,12 @@ pub enum Change {
         word: String,
         before: Option<NewWord>,
         after: Option<NewWord>,
+    },
+    /// 用户英文原串（e 行），键是小写。
+    EnglishWord {
+        key: String,
+        before: Option<EnglishWord>,
+        after: Option<EnglishWord>,
     },
 }
 
@@ -214,6 +255,11 @@ impl UserPairs {
         }
     }
 
+    /// 有没有 word 在前的搭配（查一次表；它在后的要扫一遍全部，见 [`UserPairs::remove_word`]）。
+    pub fn has_prev(&self, word: &str) -> bool {
+        self.map.contains_key(word)
+    }
+
     /// 去掉和 word 有关的搭配（它在前或在后的都去掉），返回去掉了几条。
     pub fn remove_word(&mut self, word: &str) -> usize {
         let mut removed = self.map.remove(word).map_or(0, |next| next.len());
@@ -226,6 +272,18 @@ impl UserPairs {
 
     pub fn len(&self) -> usize {
         self.map.values().map(HashMap::len).sum()
+    }
+
+    /// 只留 keep 说留的搭配，返回去掉了几条。
+    pub fn retain(&mut self, mut keep: impl FnMut(&str, &str, &HistoryEntry) -> bool) -> usize {
+        let mut removed = 0;
+        for (prev, next) in self.map.iter_mut() {
+            let before = next.len();
+            next.retain(|cur, entry| keep(prev, cur, entry));
+            removed += before - next.len();
+        }
+        self.map.retain(|_, next| !next.is_empty());
+        removed
     }
 
     pub fn is_empty(&self) -> bool {
@@ -318,18 +376,36 @@ fn plain_ascii(text: &str) -> bool {
 /// w <词> <热度> <上次使用，epoch 毫秒>
 /// p <前一个词> <后一个词> <热度> <上次使用>
 /// n <候选新词> <拼音> <第一次拼出来的时间>
+/// f <忘掉的词> <忘掉的时间>（[`history_text_with`] 才写，见 [`FORGOTTEN_TTL_MS`]）
+/// e <用户选中的英文原串> <热度> <上次使用> <1 已收下 / 0 还没选够>
 /// ```
 ///
 /// 热度是上次使用时衰减过的次数，可以带小数（最多三位；旧版本只写整数，读得进来）。
 /// now_ms 时热度已经低于 [`PRUNE_HEAT`] 的、过了 [`NEW_WORD_TTL_MS`] 的候选新词不写；
-/// 超过 [`MAX_WORDS`] / [`MAX_PAIRS`] 的不写最冷的。内存里的不动（这次会话里排序不变）。
-/// 没有一个非 ASCII 字符的词（回车上屏的原始字母串、英文词）不写也不载入，见 [`plain_ascii`]。
+/// 超过 [`MAX_WORDS`] / [`MAX_PAIRS`] / [`MAX_ENGLISH`] 的不写最冷的。内存里的不动（这次会话里排序不变）。
+/// `w` / `p` / `n` 里没有一个非 ASCII 字符的词（回车上屏的原始字母串、英文词）不写也不载入，
+/// 见 [`plain_ascii`]；用户主动选过的英文原串走 `e` 行，和 `w` 互不影响。
 pub fn history_text(
     words: &HashMap<String, HistoryEntry>,
     pairs: &UserPairs,
     new_words: &HashMap<String, NewWord>,
+    english: &HashMap<String, EnglishWord>,
     now_ms: u64,
 ) -> String {
+    history_text_with(words, pairs, new_words, &Forgotten::new(), english, now_ms)
+}
+
+/// [`history_text`] 再加上忘掉的词（`f` 行）：过了 [`FORGOTTEN_TTL_MS`] 的不写，最多写最近的 [`MAX_FORGOTTEN`] 个。
+/// 旧版本读到 `f` 行跳过（不认识的行都跳过）。
+pub fn history_text_with(
+    words: &HashMap<String, HistoryEntry>,
+    pairs: &UserPairs,
+    new_words: &HashMap<String, NewWord>,
+    forgotten: &Forgotten,
+    english: &HashMap<String, EnglishWord>,
+    now_ms: u64,
+) -> String {
+    let history = words;
     let mut out = String::from("# wowtype 用户输入习惯 v1\n");
     let one_column = |s: &str| !s.is_empty() && !s.contains(['\t', '\n', '\r']);
     let clean = |s: &str| one_column(s) && !plain_ascii(s);
@@ -372,7 +448,122 @@ pub fn history_text(
     for (word, new) in new_words {
         out.push_str(&format!("n\t{word}\t{}\t{}\n", new.pinyin, new.at_ms));
     }
+    // 忘掉以后又用过的（热度的时间更晚）不写：又要了
+    let mut forgotten: Vec<_> = forgotten
+        .iter()
+        .filter(|(w, at)| {
+            one_column(w)
+                && now_ms.saturating_sub(**at) <= FORGOTTEN_TTL_MS
+                && history.get(w.as_str()).map_or(true, |e| e.last_used_ms <= **at)
+                // 忘掉以后又选了的英文原串（e 行的时间更晚）也算又要了
+                && english_word_key(w)
+                    .and_then(|key| english.get(&key))
+                    .map_or(true, |e| e.entry.last_used_ms <= **at)
+        })
+        .collect();
+    forgotten.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
+    forgotten.truncate(MAX_FORGOTTEN);
+    forgotten.sort_by(|a, b| a.0.cmp(b.0));
+    for (word, at) in forgotten {
+        out.push_str(&format!("f\t{word}\t{at}\n"));
+    }
+    let mut english: Vec<_> = english
+        .iter()
+        .filter(|(key, word)| {
+            one_column(key)
+                && english_word_key(key).as_deref() == Some(key.as_str())
+                && english_word_key(&word.text).as_deref() == Some(key.as_str())
+                && live(&word.entry)
+        })
+        .map(|(key, word)| (key.clone(), word.clone()))
+        .collect();
+    if english.len() > MAX_ENGLISH {
+        let entries: Vec<(String, HistoryEntry)> = english
+            .iter()
+            .map(|(key, word)| (key.clone(), word.entry))
+            .collect();
+        let kept: HashSet<String> = kept_for_save(entries, now_ms, MAX_ENGLISH)
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect();
+        english.retain(|(key, _)| kept.contains(key));
+    }
+    english.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, word) in english {
+        out.push_str(&format!(
+            "e\t{}\t{}\t{}\t{}\n",
+            word.text,
+            heat_text(word.entry.count),
+            word.entry.last_used_ms,
+            u8::from(word.learned)
+        ));
+    }
     out
+}
+
+/// 单字按读音另记的热度（`w` 行的键是 `和|he`、`和|huo`），再加一个 `和|` 表示「这个字已经按读音记了」。
+///
+/// 选词热度本来只按字记：用 he 天天打的「和」，打 huo 时也带着那么高的热度，被当成「最近常选的字」
+/// 顶到「或」前面，「或」选多少次都翻不过来（#318）。`了`（le / liao）、`还`（hai / huan）也一样。
+/// 记过读音的单字排序时只看这个读音的；还没记过的（升级前学的）照旧按字。词（两个字以上）照旧按字记。
+pub fn reading_key(word: &str, reading: &str) -> String {
+    format!("{word}|{reading}")
+}
+
+/// [`reading_key`] 的标记：有这一项，这个字就只看按读音记的热度。
+/// （`w` 行原样存；旧版本读进来也只是多几个永远对不上候选的键。）
+pub fn reading_marker(word: &str) -> String {
+    format!("{word}|")
+}
+
+/// 单字和它这次的读音（一个完整的全拼音节）：按读音记热度的只有这种；只打了声母（l）、别的返回 None，
+/// 照旧按字（「最近常选的字只打声母时也排第一」不变）。
+pub fn single_reading<'a>(word: &str, pinyin: &'a str) -> Option<&'a str> {
+    let pinyin = pinyin.trim();
+    let mut chars = word.chars();
+    let one_char = chars.next().is_some_and(|c| !c.is_ascii()) && chars.next().is_none();
+    (one_char && crate::syllable::syllable_from_bytes(pinyin.as_bytes()).is_some()).then_some(pinyin)
+}
+
+/// 排序用的选词记录：单字记过读音（有 [`reading_marker`]）时只看这个读音的，没记过的按字。
+pub fn entry_for_reading(
+    words: &HashMap<String, HistoryEntry>,
+    word: &str,
+    reading: Option<&str>,
+) -> Option<HistoryEntry> {
+    if let Some(reading) = reading.and_then(|r| single_reading(word, r)) {
+        if words.contains_key(&reading_marker(word)) {
+            return words.get(&reading_key(word, reading)).copied();
+        }
+    }
+    words.get(word).copied()
+}
+
+/// 按读音记的键（`和|he`、`和|`）是哪个字的；别的键原样返回。忘掉一个字时连它按读音记的一起去掉。
+pub fn base_word(key: &str) -> &str {
+    match key.split_once('|') {
+        Some((word, _)) if word.chars().count() == 1 => word,
+        _ => key,
+    }
+}
+
+/// 把忘掉的词用到学到的东西上：在忘掉之前（`last_used_ms` 不比忘掉的时间晚）学到的这个词的热度、
+/// 和它有关的搭配、候选新词都去掉；忘掉以后又用过的（热度更新过）说明又要了，留着，这条忘掉的记录也不要了。
+/// 用户词库没有时间，由 [`crate::Engine`] 按留下的记录去掉。
+pub fn apply_forgotten(
+    forgotten: &mut Forgotten,
+    words: &mut HashMap<String, HistoryEntry>,
+    pairs: &mut UserPairs,
+    new_words: &mut HashMap<String, NewWord>,
+) {
+    if forgotten.is_empty() {
+        return;
+    }
+    forgotten.retain(|word, at| words.get(word).map_or(true, |e| e.last_used_ms <= *at));
+    let before = |word: &str, ms: u64| forgotten.get(word).is_some_and(|at| ms <= *at);
+    words.retain(|word, e| !before(base_word(word), e.last_used_ms));
+    pairs.retain(|prev, cur, e| !before(prev, e.last_used_ms) && !before(cur, e.last_used_ms));
+    new_words.retain(|word, n| !before(word, n.at_ms));
 }
 
 /// 热度写成文字：整数照旧写整数，否则最多三位小数。
@@ -390,20 +581,39 @@ pub fn save_history<P: AsRef<Path>>(
     words: &HashMap<String, HistoryEntry>,
     pairs: &UserPairs,
     new_words: &HashMap<String, NewWord>,
+    english: &HashMap<String, EnglishWord>,
     now_ms: u64,
 ) -> Result<()> {
-    let text = history_text(words, pairs, new_words, now_ms);
+    let text = history_text(words, pairs, new_words, english, now_ms);
     // 先写临时文件再改名，写到一半断电也不会把旧文件弄坏
     crate::fsutil::write_atomic(path.as_ref(), text.as_bytes())
 }
 
 /// 读回 [`save_history`] 写的文件，返回读到的条数。坏行（列数不对、数字解析不了、
 /// 不是合法 UTF-8）跳过，别的行照常，见 [`crate::fsutil::read_lines_lossy`]。
+///
+/// 内存里已经有的条目和文件里的合并：同一个词、同一个搭配留最近用过的那份（`last_used_ms` 大的），
+/// 新词留先记下的那份。外壳只在新建的引擎上读一次时和以前一样；Windows 上每个应用进程各有一个引擎，
+/// 存盘前把别的进程存的读进来合并，学到的词就不会互相盖掉（docs/WINDOWS.md）。
 pub fn load_history<P: AsRef<Path>>(
     path: P,
     words: &mut HashMap<String, HistoryEntry>,
     pairs: &mut UserPairs,
     new_words: &mut HashMap<String, NewWord>,
+    english: &mut HashMap<String, EnglishWord>,
+) -> Result<usize> {
+    load_history_with(path, words, pairs, new_words, &mut Forgotten::new(), english)
+}
+
+/// [`load_history`] 再读忘掉的词（`f` 行，和内存里的合并，同一个词留晚的那次），读完用 [`apply_forgotten`]：
+/// 别的进程存的、在忘掉之前学到的不会合并回来，自己内存里的也按别的进程忘掉的去掉。
+pub fn load_history_with<P: AsRef<Path>>(
+    path: P,
+    words: &mut HashMap<String, HistoryEntry>,
+    pairs: &mut UserPairs,
+    new_words: &mut HashMap<String, NewWord>,
+    forgotten: &mut Forgotten,
+    english: &mut HashMap<String, EnglishWord>,
 ) -> Result<usize> {
     let path = path.as_ref();
     let (lines, _bad) = crate::fsutil::read_lines_lossy(path)
@@ -425,7 +635,10 @@ pub fn load_history<P: AsRef<Path>>(
         match parts.as_slice() {
             ["w", word, count, last] if !word.is_empty() && !plain_ascii(word) => {
                 if let Some(e) = entry(count, last) {
-                    words.insert((*word).to_string(), e);
+                    let newer = words.get(*word).map_or(true, |old| e.last_used_ms > old.last_used_ms);
+                    if newer {
+                        words.insert((*word).to_string(), e);
+                    }
                     loaded += 1;
                 }
             }
@@ -433,7 +646,12 @@ pub fn load_history<P: AsRef<Path>>(
                 if !prev.is_empty() && !cur.is_empty() && !plain_ascii(prev) && !plain_ascii(cur) =>
             {
                 if let Some(e) = entry(count, last) {
-                    pairs.insert((*prev).to_string(), (*cur).to_string(), e);
+                    let newer = pairs
+                        .get(prev, cur)
+                        .map_or(true, |old| e.last_used_ms > old.last_used_ms);
+                    if newer {
+                        pairs.insert((*prev).to_string(), (*cur).to_string(), e);
+                    }
                     loaded += 1;
                 }
             }
@@ -443,13 +661,52 @@ pub fn load_history<P: AsRef<Path>>(
                         pinyin: (*pinyin).to_string(),
                         at_ms,
                     };
-                    new_words.insert((*word).to_string(), new);
+                    new_words.entry((*word).to_string()).or_insert(new);
+                    loaded += 1;
+                }
+            }
+            ["f", word, at] if !word.is_empty() => {
+                if let Ok(at) = at.parse::<u64>() {
+                    let slot = forgotten.entry((*word).to_string()).or_insert(at);
+                    *slot = (*slot).max(at);
+                    loaded += 1;
+                }
+            }
+            ["e", word, count, last, learned] => {
+                let Some(key) = english_word_key(word) else {
+                    continue;
+                };
+                let learned = match *learned {
+                    "1" => true,
+                    "0" => false,
+                    _ => continue,
+                };
+                if let Some(entry) = entry(count, last) {
+                    // 和 w / p 行一样，几个进程合并时留最近用过的那份；收下过就一直算数
+                    let slot = english.entry(key).or_insert_with(|| EnglishWord {
+                        text: (*word).to_string(),
+                        entry,
+                        learned,
+                    });
+                    if entry.last_used_ms > slot.entry.last_used_ms {
+                        slot.text = (*word).to_string();
+                        slot.entry = entry;
+                        slot.learned = learned;
+                    } else if entry.last_used_ms == slot.entry.last_used_ms {
+                        slot.learned |= learned;
+                    }
                     loaded += 1;
                 }
             }
             _ => {}
         }
     }
+    // 忘掉的英文原串：忘掉之前收下的不算；忘掉以后又选的（热度时间更晚）留着
+    english.retain(|key, word| {
+        let at = forgotten.get(&word.text).or_else(|| forgotten.get(key.as_str()));
+        at.map_or(true, |at| word.entry.last_used_ms > *at)
+    });
+    apply_forgotten(forgotten, words, pairs, new_words);
     Ok(loaded)
 }
 
@@ -457,6 +714,103 @@ pub fn load_history<P: AsRef<Path>>(
 mod tests {
     use super::*;
     use crate::lm::BigramLm;
+
+    /// 只看 word 在前的搭配（右键菜单的「忘掉这个词」看它，#229）。
+    #[test]
+    fn pairs_has_prev() {
+        let mut pairs = UserPairs::default();
+        pairs.learn("我特", "你好", 1);
+        assert!(pairs.has_prev("我特"));
+        assert!(!pairs.has_prev("你好") && !pairs.has_prev("别的"));
+        assert_eq!(pairs.remove_word("你好"), 1);
+        assert!(!pairs.has_prev("我特"));
+    }
+
+    /// 忘掉的词（f 行）：读回来、合并时去掉在忘掉之前学到的，留着之后又用过的；过期的、又用过的不写。
+    #[test]
+    fn forgotten_words_remove_older_learning_when_merged() {
+        let dir = std::env::temp_dir().join(format!("wowtype_forgotten_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("history.tsv");
+        std::fs::write(&path, "w\t旧词\t3\t900\nw\t又用了\t2\t3000\np\t旧词\t你好\t1\t900\nf\t旧词\t1000\nf\t又用了\t2000\n")
+            .unwrap();
+        let mut words = HashMap::new();
+        words.insert("旧词".to_string(), HistoryEntry { count: 5.0, last_used_ms: 950 });
+        let mut pairs = UserPairs::default();
+        pairs.insert("你好".into(), "旧词".into(), HistoryEntry { count: 1.0, last_used_ms: 950 });
+        pairs.insert("你好".into(), "世界".into(), HistoryEntry { count: 1.0, last_used_ms: 950 });
+        let mut new_words = HashMap::new();
+        new_words.insert("旧词".to_string(), NewWord { pinyin: "jiu ci".into(), at_ms: 800 });
+        let mut forgotten = Forgotten::new();
+        load_history_with(
+            &path,
+            &mut words,
+            &mut pairs,
+            &mut new_words,
+            &mut forgotten,
+            &mut HashMap::new(),
+        ).unwrap();
+        assert!(!words.contains_key("旧词"), "内存里、文件里忘掉之前的热度都去掉");
+        assert_eq!(words["又用了"].count, 2.0, "忘掉以后又用过的留着");
+        assert_eq!(pairs.len(), 1, "和忘掉的词有关的搭配去掉，别的留着");
+        assert!(new_words.is_empty());
+        assert_eq!(forgotten.get("旧词"), Some(&1000));
+        assert!(!forgotten.contains_key("又用了"), "又用过了：不再算忘掉的");
+
+        forgotten.insert("很久以前".into(), 5);
+        let now = 5 + FORGOTTEN_TTL_MS + 1;
+        let text = history_text_with(&words, &pairs, &new_words, &forgotten, &HashMap::new(), 2000);
+        assert!(text.contains("f\t旧词\t1000\n") && text.contains("f\t很久以前\t5\n"));
+        let text = history_text_with(&words, &pairs, &new_words, &forgotten, &HashMap::new(), now);
+        assert!(!text.contains("很久以前"), "过期的不写");
+        // 旧版本的读法跳过 f 行
+        let mut w2 = HashMap::new();
+        load_history(
+            &path,
+            &mut w2,
+            &mut UserPairs::default(),
+            &mut HashMap::new(),
+            &mut HashMap::new(),
+        ).unwrap();
+        assert!(w2.contains_key("又用了"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 内存里已经有的和文件里的合并：同一条留最近用过的（Windows 上几个应用进程各存各的，存盘前先合并别人的）。
+    #[test]
+    fn loading_into_a_used_engine_keeps_the_newer_entries() {
+        let dir = std::env::temp_dir().join(format!("wowtype_merge_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("history.tsv");
+        std::fs::write(
+            &path,
+            "w\t你好\t5\t2000\nw\t世界\t1\t500\nw\t别人的\t2\t1500\n\
+             p\t你好\t世界\t3\t2000\np\t旧的\t搭配\t9\t100\nn\t新词\txin ci\t900\n",
+        )
+        .unwrap();
+        let mut words = HashMap::new();
+        words.insert("世界".to_string(), HistoryEntry { count: 4.0, last_used_ms: 1000 });
+        words.insert("你好".to_string(), HistoryEntry { count: 1.0, last_used_ms: 1000 });
+        let mut pairs = UserPairs::default();
+        pairs.insert("旧的".into(), "搭配".into(), HistoryEntry { count: 1.0, last_used_ms: 3000 });
+        let mut new_words = HashMap::new();
+        new_words.insert("新词".to_string(), NewWord { pinyin: "xin ci".into(), at_ms: 100 });
+        load_history(
+            &path,
+            &mut words,
+            &mut pairs,
+            &mut new_words,
+            &mut HashMap::new(),
+        ).unwrap();
+        // 文件里的更新：用文件的；内存里的更新：留着；只在文件里的：加进来
+        assert_eq!(words["你好"].count, 5.0);
+        assert_eq!(words["世界"].count, 4.0);
+        assert_eq!(words["别人的"].count, 2.0);
+        assert_eq!(pairs.get("你好", "世界").unwrap().count, 3.0);
+        assert_eq!(pairs.get("旧的", "搭配").unwrap().count, 1.0);
+        assert_eq!(new_words["新词"].at_ms, 100);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// 旧文件里纯 ASCII 的词和搭配（回车上屏的原始字母串）载入时跳过，存盘后文件里也没有了。
     #[test]
@@ -473,10 +827,14 @@ mod tests {
         let mut words = HashMap::new();
         let mut pairs = UserPairs::default();
         let mut new_words = HashMap::new();
-        assert_eq!(load_history(&path, &mut words, &mut pairs, &mut new_words).unwrap(), 2);
+        assert_eq!(
+            load_history(&path, &mut words, &mut pairs, &mut new_words, &mut HashMap::new())
+                .unwrap(),
+            2
+        );
         assert!(words.contains_key("你好"));
         assert!(!words.contains_key("hunter2pass"));
-        save_history(&path, &words, &pairs, &new_words, 1000).unwrap();
+        save_history(&path, &words, &pairs, &new_words, &HashMap::new(), 1000).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(!text.contains("hunter2pass") && !text.contains("secret"), "{text}");
         assert!(text.contains("你好\t世界"));
@@ -576,7 +934,7 @@ mod tests {
                 at_ms: 40,
             },
         );
-        save_history(&path, &words, &pairs, &new_words, 42).unwrap();
+        save_history(&path, &words, &pairs, &new_words, &HashMap::new(), 42).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("w\t衰减过\t1.26\t42\n"), "带小数的热度：{text}");
         assert!(text.contains("w\t种地\t3\t42\n"), "整数照旧：{text}");
@@ -584,7 +942,10 @@ mod tests {
         let mut w2 = HashMap::new();
         let mut p2 = UserPairs::default();
         let mut n2 = HashMap::new();
-        assert_eq!(load_history(&path, &mut w2, &mut p2, &mut n2).unwrap(), 4);
+        assert_eq!(
+            load_history(&path, &mut w2, &mut p2, &mut n2, &mut HashMap::new()).unwrap(),
+            4
+        );
         assert_eq!(w2["种地"].count, 3.0);
         assert_eq!(w2["衰减过"].count, 1.26);
         assert_eq!(p2.get("发", "给").unwrap().count, 1.0);
@@ -592,10 +953,79 @@ mod tests {
 
         // 存盘时丢掉衰减到几乎没有的记录、过期的候选新词
         let later = 42 + 6 * HALF_LIFE_MS as u64;
-        let text = history_text(&w2, &p2, &n2, later);
+        let text = history_text(&w2, &p2, &n2, &HashMap::new(), later);
         assert!(!text.contains("衰减过"), "{text}");
         assert!(!text.contains("霜频阁"), "{text}");
         assert!(text.contains("种地"), "3 次的还在（6 个半衰期后约 0.05）：{text}");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn english_words_round_trip_with_learned_flag() {
+        let dir = std::env::temp_dir().join(format!("wowtype-english-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("history.tsv");
+        let mut english = HashMap::new();
+        english.insert(
+            "verah".to_string(),
+            EnglishWord {
+                text: "Verah".to_string(),
+                entry: entry(3, 42),
+                learned: true,
+            },
+        );
+        // 还没选够的也存：重启以后接着数
+        english.insert(
+            "zhang".to_string(),
+            EnglishWord {
+                text: "Zhang".to_string(),
+                entry: entry(1, 40),
+                learned: false,
+            },
+        );
+        // 带数字/符号的不是英文原串，不写
+        english.insert(
+            "pass123".to_string(),
+            EnglishWord {
+                text: "pass123".to_string(),
+                entry: entry(9, 42),
+                learned: true,
+            },
+        );
+        save_history(
+            &path,
+            &HashMap::new(),
+            &UserPairs::default(),
+            &HashMap::new(),
+            &english,
+            42,
+        )
+        .unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("e\tVerah\t3\t42\t1\n"), "{text}");
+        assert!(text.contains("e\tZhang\t1\t40\t0\n"), "{text}");
+        assert!(!text.contains("pass123"), "{text}");
+
+        let mut words = HashMap::new();
+        let mut pairs = UserPairs::default();
+        let mut new_words = HashMap::new();
+        let mut loaded_english = HashMap::new();
+        assert_eq!(
+            load_history(
+                &path,
+                &mut words,
+                &mut pairs,
+                &mut new_words,
+                &mut loaded_english
+            )
+            .unwrap(),
+            2
+        );
+        let verah = &loaded_english["verah"];
+        assert_eq!(verah.text, "Verah");
+        assert_eq!(verah.entry.count, 3.0);
+        assert!(verah.learned);
+        assert!(!loaded_english["zhang"].learned);
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -615,13 +1045,24 @@ mod tests {
         let mut words = HashMap::new();
         let mut pairs = UserPairs::default();
         let mut new_words = HashMap::new();
-        assert_eq!(load_history(&path, &mut words, &mut pairs, &mut new_words).unwrap(), 2);
+        assert_eq!(
+            load_history(&path, &mut words, &mut pairs, &mut new_words, &mut HashMap::new())
+                .unwrap(),
+            2
+        );
         assert_eq!(words.len(), 1);
         assert_eq!(words["种地"].count, 3.0);
         assert_eq!(pairs.get("发", "给").unwrap().count, 2.0);
         std::fs::remove_dir_all(&dir).ok();
         // 文件不存在还是报错
-        assert!(load_history(&path, &mut words, &mut pairs, &mut new_words).is_err());
+        assert!(load_history(
+            &path,
+            &mut words,
+            &mut pairs,
+            &mut new_words,
+            &mut HashMap::new()
+        )
+        .is_err());
     }
 
     const DAY_MS: u64 = 24 * 3600 * 1000;
@@ -642,11 +1083,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("wowtype-learn-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("history.tsv");
-        save_history(&path, words, pairs, &HashMap::new(), now_ms).unwrap();
+        save_history(&path, words, pairs, &HashMap::new(), &HashMap::new(), now_ms).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         let mut w2 = HashMap::new();
         let mut p2 = UserPairs::default();
-        load_history(&path, &mut w2, &mut p2, &mut HashMap::new()).unwrap();
+        load_history(&path, &mut w2, &mut p2, &mut HashMap::new(), &mut HashMap::new()).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         (w2, p2, text)
     }

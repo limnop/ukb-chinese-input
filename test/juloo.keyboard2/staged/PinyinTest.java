@@ -149,19 +149,21 @@ public class PinyinTest
     assertNull(decoder.learnedInput);
   }
 
-  @Test public void predictionRequiresCurrentSentenceTextAndCanResumePinyin()
+  @Test public void typingAfterPredictionKeepsTheTriggerInTheInput()
   {
     Pinyin p = typed("i");
     p.set_context("你好。 」 ");
     assertTrue(p.candidates().isEmpty());
     assertNull(decoder.predictionContext);
-    assertTrue(p.type("n"));
-    assertTrue(p.type("i"));
+    assertTrue(p.type("P"));
     assertFalse(p.is_prediction_mode());
-    assertEquals("ni", p.text());
+    assertEquals("iP", p.text());
+    assertEquals(2, p.cursor());
+    p.candidates();
+    assertEquals("ip", decoder.input);
     assertTrue(p.move_cursor(-1));
     assertTrue(p.backspace());
-    assertEquals("i", p.text());
+    assertEquals("P", p.text());
     assertFalse(p.is_prediction_mode());
   }
 

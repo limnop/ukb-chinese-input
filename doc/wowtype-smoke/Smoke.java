@@ -30,9 +30,9 @@ public class Smoke extends Instrumentation {
    android.content.SharedPreferences prefs = juloo.keyboard2.DirectBootAwarePreferences.get_shared_preferences(getTargetContext());
    juloo.keyboard2.Config.migrate(prefs);
    prefs.edit().putString("layouts", "[\"latn_pinyin_zh\"]").putInt("current_layout_portrait", 0).commit();
-   String[] expected={"你好","中国","西安","我爱你","你好"};
+   String[] expected={"你好","中国","西安","我爱你","你好","中国"};
    int caseIndex=0;
-   String[] codes={"nihao","zhongguo","xi'an","woaini","nihap"};
+   String[] codes={"nihao","zhongguo","xi'an","woaini","nihap","zhognguo"};
    for(String code:codes){
     Pinyin p=new Pinyin(); p.set_context("今天"); p.type(code);
     long t=System.nanoTime(); List<Composer.Candidate> cs=p.candidates();
@@ -48,6 +48,12 @@ public class Smoke extends Instrumentation {
    boolean partial=false;
    for(Composer.Candidate c:p.candidates()) if(c.consumed>0){String rest=p.accept(c); if(rest.isEmpty()||p.candidates().isEmpty())throw new AssertionError("Partial commit failed");partial=true;log.append("partial="+c.text+" remaining="+rest+"\n");break;}
    if(!partial) throw new AssertionError("No partial candidate");
+   p=new Pinyin();p.type("lingjias");
+   Composer.Candidate prefix=null;
+   for(Composer.Candidate c:p.candidates()) if(c.text.equals("凌驾")){prefix=c;break;}
+   if(prefix==null || !p.accept(prefix).equals("s"))
+    throw new AssertionError("Selecting 凌驾 must preserve the trailing s");
+   log.append("lingjias -> 凌驾, remaining=s\n");
    p=new Pinyin();p.type("nihao");p.backspace();if(!p.text().equals("niha")||p.candidates().isEmpty())throw new AssertionError("Backspace failed");
    p=new Pinyin();p.set_context("😀今天");p.type("ji");
    long queryStart=System.nanoTime();
@@ -103,6 +109,11 @@ public class Smoke extends Instrumentation {
    }
    if (!bundledHistory.equals(readFile(history)))
     throw new AssertionError("Bundled shortcuts polluted pinyin history");
+   p = new Pinyin();
+   p.set_context("上一篇。关关雎鸠，");
+   p.type("i");
+   if (p.candidates().isEmpty() || !p.candidates().get(0).text.equals("在河之洲。"))
+     throw new AssertionError("Expected the remaining sentence before next-word suggestions");
    String[][] predictions = {{"昨天回家了。今天下午，", "今天下午"},
        {"我们一起", "我们一起"}, {"中华人民共和国。", ""}};
    List<String> previous = Collections.emptyList();

@@ -77,6 +77,8 @@ public final class Config
   public int clipboard_history_duration;
   public boolean space_bar_auto_complete;
   public String physical_keyboard_behavior;
+  public int emoji_columns_virtual;
+  public int emoji_columns_physical;
 
   // Dynamically set
   /** Configuration options implied by the connected editor. */
@@ -202,6 +204,8 @@ public final class Config
     clipboard_history_duration = Integer.parseInt(_prefs.getString("clipboard_history_duration", "-1"));
     space_bar_auto_complete = _prefs.getBoolean("space_bar_auto_complete", false);
     physical_keyboard_behavior = _prefs.getString("physical_keyboard_behavior", "compose");
+    emoji_columns_virtual = Integer.parseInt(_prefs.getString("emoji_columns_virtual", "0"));
+    emoji_columns_physical = Integer.parseInt(_prefs.getString("emoji_columns_physical", "0"));
     float screen_width_dp = dm.widthPixels / dm.density;
     wide_screen = screen_width_dp >= WIDE_DEVICE_THRESHOLD;
     split_layout = get_split_layout();

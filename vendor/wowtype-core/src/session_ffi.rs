@@ -244,6 +244,12 @@ pub struct WowtypeSessionConfig {
     pub association: c_int,
     /// 1.12 起：中文标点自动配对，默认 0（外壳要会按 frame 的 `cursor_delta`、`delete_next` 挪光标、删字才开）。
     pub auto_pair_punct: c_int,
+    /// 1.14 起：双击 Shift 不切换（单按先等一会儿再切，#253），默认 0（外壳要会按 `wake_after_ms` 调 tick、
+    /// 跟着 tick 和 OBSERVE 的 frame 里的 `mode_changed` 才开）。
+    pub shift_double_tap: c_int,
+    /// 1.17 起：互译只翻一句（#191），默认 0：双击 Shift（要开着 `shift_double_tap`）、互译键进的「译」翻完一句
+    /// 回到进来前的模式，单按 Shift 只在中 ↔ 英之间切。翻完回去可能在 tick 的 frame 里（按过回车、译好了才上屏）。
+    pub translate_one_shot: c_int,
 }
 
 impl Default for WowtypeSessionConfig {
@@ -286,6 +292,8 @@ impl Default for WowtypeSessionConfig {
             translate_key: c_int::from(config.translate_key),
             association: c_int::from(config.association),
             auto_pair_punct: c_int::from(config.auto_pair_punct),
+            shift_double_tap: c_int::from(config.shift_double_tap),
+            translate_one_shot: c_int::from(config.translate_one_shot),
         }
     }
 }
@@ -341,6 +349,8 @@ impl WowtypeSessionConfig {
             translate_key: self.translate_key != 0,
             association: self.association != 0,
             auto_pair_punct: self.auto_pair_punct != 0,
+            shift_double_tap: self.shift_double_tap != 0,
+            translate_one_shot: self.translate_one_shot != 0,
         }
     }
 }
@@ -461,6 +471,8 @@ pub struct WowtypeFrame {
     pub delete_next: c_int,
     /// 1.12 起：这次上屏的候选在列表里的位置（1 起）；不是选候选为 0。
     pub choice_index: usize,
+    /// 1.18 起：显示的第一个候选在全部候选里的序号（显示的第 i 个是 `cand_start + i`，右键忘词用）。
+    pub cand_start: usize,
 }
 
 impl Default for WowtypeFrame {
@@ -491,6 +503,7 @@ impl Default for WowtypeFrame {
             cursor_delta: 0,
             delete_next: 0,
             choice_index: 0,
+            cand_start: 0,
         }
     }
 }
@@ -555,6 +568,11 @@ unsafe fn write_sized<T: Copy>(out: *mut T, mut value: T) {
 
 impl WowtypeSession {
     fn publish(&mut self, frame: Frame) -> *const WowtypeFrame {
+        // 开发者模式（默认关）：会话这次调用攒的记录写进文件
+        let traced = self.session.take_trace();
+        if !traced.is_empty() {
+            crate::devlog::write(traced);
+        }
         self.commit = frame.commit.as_deref().map(to_c);
         self.preedit = to_c(&frame.preedit);
         self.shown_start = frame.cand_start;
@@ -575,6 +593,7 @@ impl WowtypeSession {
                 Panel::Association => WOWTYPE_PANEL_ASSOCIATION,
             },
             cand_count: frame.cand_count,
+            cand_start: frame.cand_start,
             cand_cursor: frame
                 .cand_cursor
                 .and_then(|c| c_int::try_from(c).ok())
@@ -619,6 +638,7 @@ impl WowtypeSession {
         f: impl FnOnce(&mut Session<'static>) -> Frame,
     ) -> *const WowtypeFrame {
         let inner = &mut self.session;
+        inner.set_trace(crate::devlog::enabled());
         match panic::catch_unwind(panic::AssertUnwindSafe(|| f(inner))) {
             Ok(frame) => self.publish(frame),
             Err(_) => {
@@ -1074,6 +1094,37 @@ pub unsafe extern "C" fn wowtype_session_choose(
     handle.run("choose", |session| session.choose(index))
 }
 
+/// 全部候选里第 index 个（不分页）能不能忘掉：学过的词返回 1，别的（没学过、自定义词、emoji、计算结果、
+/// 五笔码、开着工具栏 / 表情面板 / 联想、越界、NULL）返回 0，见 `Session::can_forget`。不改会话，
+/// 之前拿到的 frame 和候选的字照样有效。外壳的右键菜单据此给不给「忘掉这个词」。（1.18 起）
+#[no_mangle]
+pub unsafe extern "C" fn wowtype_session_can_forget(session: *mut WowtypeSession, index: usize) -> c_int {
+    let Some(handle) = (unsafe { session.as_mut() }) else {
+        return 0;
+    };
+    let inner = &mut handle.session;
+    match panic::catch_unwind(panic::AssertUnwindSafe(|| inner.can_forget(index))) {
+        Ok(can) => c_int::from(can),
+        Err(_) => {
+            set_last_error("session can_forget panicked");
+            0
+        }
+    }
+}
+
+/// 忘掉全部候选里第 index 个（不分页；右键菜单的「忘掉这个词」），和光标在它上面按 Ctrl+Delete 一样：
+/// 候选原地重算，页码和光标不动，真忘掉了 frame 的 forgot 为 1（外壳马上存）。见 `Session::forget`。（1.18 起）
+#[no_mangle]
+pub unsafe extern "C" fn wowtype_session_forget(
+    session: *mut WowtypeSession,
+    index: usize,
+) -> *const WowtypeFrame {
+    let Some(handle) = (unsafe { session.as_mut() }) else {
+        return ptr::null();
+    };
+    handle.run("forget", |session| session.forget(index))
+}
+
 /// 候选框的状态写进 out（按 out->size 写）。返回 0 成功，-1 参数为 NULL。
 #[no_mangle]
 pub unsafe extern "C" fn wowtype_session_view(
@@ -1168,6 +1219,64 @@ mod tests {
         assert_eq!(c(frame.commit), "nihaom");
         assert_eq!(c(frame.preedit), "");
         unsafe { wowtype_session_free(session) };
+    }
+
+    #[test]
+    fn developer_log_is_written_by_session_calls_while_enabled() {
+        use crate::devlog_ffi::{wowtype_devlog_clear, wowtype_devlog_configure, wowtype_devlog_enabled, wowtype_devlog_set_app};
+        let _guard = crate::devlog::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("wowtype-devlog-ffi-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join(crate::devlog::FILE_NAME);
+        let c_path = std::ffi::CString::new(path.to_str().unwrap()).unwrap();
+        // 这个测试开着的时候别的测试的会话也会往里写：只看自己这几条（输入是 devlogffi 开头的）
+        let mine = || -> Vec<serde_json::Value> {
+            std::fs::read_to_string(&path)
+                .unwrap_or_default()
+                .lines()
+                .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+                .filter(|event| event["input"].as_str().is_some_and(|input| input.starts_with("devlogffi")))
+                .collect()
+        };
+        let type_and_commit = |input: &str| {
+            let session = unsafe { wowtype_session_new(ptr::null_mut(), ptr::null()) };
+            for ch in input.bytes() {
+                press(session, u32::from(ch));
+            }
+            assert_eq!(c(unsafe { &*wowtype_session_reset(session, 1) }.commit), input);
+            unsafe { wowtype_session_free(session) };
+        };
+
+        // 默认关着：什么都不写
+        assert_eq!(unsafe { wowtype_devlog_configure(ptr::null(), 0) }, 0);
+        assert_eq!(wowtype_devlog_enabled(), 0);
+        type_and_commit("devlogffia");
+        assert!(mine().is_empty());
+        // 打开却没给路径：不算开
+        assert_eq!(unsafe { wowtype_devlog_configure(ptr::null(), 1) }, -1);
+        assert_eq!(wowtype_devlog_enabled(), 0);
+
+        assert_eq!(unsafe { wowtype_devlog_configure(c_path.as_ptr(), 1) }, 0);
+        assert_eq!(wowtype_devlog_enabled(), 1);
+        unsafe { wowtype_devlog_set_app(c"org.example.Editor".as_ptr()) };
+        type_and_commit("devlogffib");
+        let events = mine();
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0]["e"], "commit");
+        assert_eq!(events[0]["text"], "devlogffib");
+        assert_eq!(events[0]["steps"][0]["via"], "reset");
+        assert_eq!(events[0]["steps"][0]["kind"], "raw");
+        assert_eq!(events[0]["ver"], env!("CARGO_PKG_VERSION"));
+        assert!(events[0]["t"].as_i64().unwrap() > 0);
+
+        // 清空、关上以后不再写
+        assert_eq!(unsafe { wowtype_devlog_clear(c_path.as_ptr()) }, 0);
+        assert!(mine().is_empty());
+        assert_eq!(unsafe { wowtype_devlog_configure(ptr::null(), 0) }, 0);
+        unsafe { wowtype_devlog_set_app(ptr::null()) };
+        type_and_commit("devlogffic");
+        assert!(mine().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

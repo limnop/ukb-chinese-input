@@ -54,10 +54,50 @@ public class PinyinBackspaceTest
     Composer.Candidate stale = new Composer.Candidate("你好");
     strip.composition_candidates(Collections.singletonList(stale));
 
-    handler.set_layout_script(null, false);
+    handler.set_layout_script("latin", false);
     assertTrue(strip.candidates.isEmpty());
     strip.composition_candidates(Collections.singletonList(stale));
     handler.currently_typed_word("你好中国");
+    assertTrue(strip.candidates.isEmpty());
+    handler.suggestion_entered(stale);
+  }
+
+  @Test public void softLayoutSwitchLetsTheDestinationCommitMixedCasePinyin()
+  {
+    Suggestions strip = new Suggestions(row -> {}, null);
+    KeyEventHandler[] handler = new KeyEventHandler[1];
+    KeyEventHandler.IReceiver receiver = (KeyEventHandler.IReceiver)Proxy.newProxyInstance(
+        getClass().getClassLoader(), new Class<?>[]{KeyEventHandler.IReceiver.class},
+        (proxy, method, args) -> {
+          switch (method.getName())
+          {
+            case "getHandler":
+            case "getCurrentInputConnection":
+              return null;
+            case "handle_event_key":
+              assertEquals("NiHaO", handler[0].composing_text());
+              handler[0].set_layout_script("latin", false);
+              return null;
+            default:
+              throw new AssertionError("Unexpected editor access: " + method.getName());
+          }
+        });
+    handler[0] = new KeyEventHandler(receiver, strip);
+    handler[0].set_layout_script("pinyin", false);
+    handler[0]._composer.type("NiHaO");
+    handler[0].key_up(KeyValue.getKeyByName("switch_forward"), Pointers.Modifiers.EMPTY);
+    assertFalse(handler[0].has_composition());
+  }
+
+  @Test public void englishTypingClearsCandidatesWithoutWaitingForALayoutSwitch()
+  {
+    Suggestions strip = new Suggestions(row -> {}, null);
+    KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), strip);
+    handler.set_layout_script("latin", false);
+    Composer.Candidate stale = new Composer.Candidate("hello");
+    strip.composition_candidates(Collections.singletonList(stale));
+
+    handler.currently_typed_word("hel");
     assertTrue(strip.candidates.isEmpty());
     handler.suggestion_entered(stale);
   }

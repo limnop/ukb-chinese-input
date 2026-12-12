@@ -79,12 +79,14 @@ public final class WowtypePinyinEngine
                   app.getAssets().open("wowtype_shijing.tsv"), "UTF-8"));
               bundled.load(new java.io.InputStreamReader(
                   app.getAssets().open("wowtype_software.tsv"), "UTF-8"));
+              SentenceCompletions sentences = new SentenceCompletions(new java.io.InputStreamReader(
+                  app.getAssets().open("wowtype_sentences.txt"), "UTF-8"));
               long handle = nativeNew(lexicon.getAbsolutePath(), model.getAbsolutePath(),
                   _history_path, _user_dict_path);
               if (handle != 0)
               {
                 _engine = handle;
-                Pinyin.engine = new NativeEngine(bundled);
+                Pinyin.engine = new NativeEngine(bundled, sentences);
               }
               else
                 android.util.Log.e("WowType", "Engine initialization failed");
@@ -257,9 +259,12 @@ public final class WowtypePinyinEngine
     private static final int MAX_CANDIDATES = 1000;
     private final BundledPinyinLookup _bundled;
 
-    NativeEngine(BundledPinyinLookup bundled)
+    private final SentenceCompletions _sentences;
+
+    NativeEngine(BundledPinyinLookup bundled, SentenceCompletions sentences)
     {
       _bundled = bundled;
+      _sentences = sentences;
     }
 
     @Override public List<Composer.Candidate> candidates(String input, String context)
@@ -282,6 +287,11 @@ public final class WowtypePinyinEngine
           results.add(candidate);
       }
       return results;
+    }
+
+    @Override public List<Composer.Candidate> complete_sentence(String prefix)
+    {
+      return _sentences.complete(prefix);
     }
 
     @Override public List<Composer.Candidate> predict_continuation(String context)

@@ -13,6 +13,7 @@ public final class Pinyin implements Composer
   public interface Engine
   {
     List<Composer.Candidate> candidates(String input, String context);
+    default List<Composer.Candidate> complete_sentence(String prefix) { return Collections.emptyList(); }
     List<Composer.Candidate> predict_continuation(String context);
     void record_selection(String input, String word, String context);
   }
@@ -28,11 +29,8 @@ public final class Pinyin implements Composer
   @Override public boolean type(String text)
   {
     if (text.isEmpty()) return false;
-    boolean replacing_prediction = is_prediction_mode();
-    boolean start_prediction = (_keys.length() == 0 || replacing_prediction)
-        && text.equals("i");
-    String proposed = replacing_prediction ? text
-        : new StringBuilder(_keys).insert(_cursor, text).toString();
+    boolean start_prediction = _keys.length() == 0 && text.equals("i");
+    String proposed = new StringBuilder(_keys).insert(_cursor, text).toString();
     boolean calculator = proposed.charAt(0) == 'v' || proposed.charAt(0) == 'V';
     for (int i = 0; i < text.length(); i++)
     {
@@ -40,11 +38,6 @@ public final class Pinyin implements Composer
       if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
           || c == '\'' || c == '\u2019'
           || (calculator && "0123456789+-*/%^.()×÷".indexOf(c) >= 0))) return false;
-    }
-    if (replacing_prediction)
-    {
-      _keys.setLength(0);
-      _cursor = 0;
     }
     _predicting = start_prediction;
     if (!_predicting)
@@ -97,15 +90,23 @@ public final class Pinyin implements Composer
       return Collections.emptyList();
     if (!is_prediction_mode())
       return current == null ? Collections.emptyList() : current.candidates(normalized_text(), _context);
-    String context = sentence_context(_context);
+    String sentence = sentence_context(_context);
+    String context = word_context(sentence);
     if (context.isEmpty())
       return Collections.emptyList();
     List<Composer.Candidate> words = current == null ? Collections.emptyList()
       : current.predict_continuation(context);
-    if (_prediction_comma == null)
+    List<Composer.Candidate> sentences = current == null ? Collections.emptyList()
+      : current.complete_sentence(sentence);
+    if (sentences.isEmpty() && _prediction_comma == null)
       return words;
-    List<Composer.Candidate> candidates = new ArrayList<>(words);
-    candidates.add(Math.min(1, candidates.size()), new Composer.Candidate(_prediction_comma));
+    List<Composer.Candidate> candidates = new ArrayList<>(sentences);
+    for (Composer.Candidate word : words)
+      if (!BundledPinyinLookup.contains(candidates, word.text))
+        candidates.add(word);
+    if (_prediction_comma != null)
+      candidates.add(Math.min(Math.max(1, sentences.size()), candidates.size()),
+          new Composer.Candidate(_prediction_comma));
     return candidates;
   }
 
@@ -177,24 +178,27 @@ public final class Pinyin implements Composer
     return text.substring(start);
   }
 
-  /** Keep the current sentence and ignore separators at the cursor. */
   private static String sentence_context(String text)
   {
     String boundaries = "。！？．｡!?….\r\n\u2028\u2029";
-    int end = text.length();
+    int start = text.length();
+    while (start > 0 && boundaries.indexOf(text.charAt(start - 1)) < 0)
+      start--;
+    return text.substring(start);
+  }
+
+  /** Word association needs the last word, even after a comma or space. */
+  private static String word_context(String sentence)
+  {
+    int end = sentence.length();
     while (end > 0)
     {
-      char c = text.charAt(end - 1);
-      if (boundaries.indexOf(c) >= 0)
-        return "";
+      char c = sentence.charAt(end - 1);
       if (!Character.isSpaceChar(c) && c != '\t' && "，,、：:；;」』”’）)]】".indexOf(c) < 0)
         break;
       end--;
     }
-    int start = end;
-    while (start > 0 && boundaries.indexOf(text.charAt(start - 1)) < 0)
-      start--;
-    return text.substring(start, end);
+    return sentence.substring(0, end);
   }
 
   @Override public String accept(Composer.Candidate candidate)

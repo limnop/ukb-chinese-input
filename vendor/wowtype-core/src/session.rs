@@ -20,6 +20,8 @@
 //! （打字途中的标点、其他可见字符、吃掉的光标键）。鼠标点候选按全局序号调
 //! [`Session::choose`]，表情面板往编辑区加搜索词用 [`Session::append`]，这些过渡用法挪完以后会删掉。
 
+use serde_json::{json, Value};
+
 use crate::datetime::LocalTime;
 pub use crate::symbols::PunctStyle;
 use crate::translate::JobState;
@@ -110,7 +112,7 @@ pub struct Key {
     /// 松开（按下是 false）。
     pub release: bool,
     /// 应用里光标前一个字符（外壳读周围文字得到），读不到是 None（带 [`key_hints::SURROUNDING`] 时是光标前没有字）。
-    /// 数字后面的标点保持英文、自动空格、核对上文都看它；读不到时标点看会话自己记的上一个字，自动空格不补。
+    /// 数字写法里的标点保持英文、自动空格、核对上文都看它；读不到时标点看会话自己记的上一个字，自动空格不补。
     pub prev_char: Option<char>,
     /// 外壳认出来的全局热键（翻页、移光标），没有是 None。
     pub action: KeyAction,
@@ -240,7 +242,17 @@ pub enum ShiftToggle {
 struct ShiftTap {
     /// 按下的是哪个 Shift（keysym）、按键码、什么时候按下的。
     down: Option<(u32, u32, u64)>,
+    /// 等着看是不是双击（[`Config::shift_double_tap`]）：上一下单按松开的时刻，这一下还没切。
+    /// 只在打字途中、「译」里攒着原文时这样等：那时切了撤不回去（切英文会把打的字母上屏）。
+    pending: Option<u64>,
+    /// 没在打字时单按立刻就切了（提示马上出来，#310），间隔以内又单按一下就切回去：松开的时刻、切之前的模式。
+    switched: Option<(u64, Mode)>,
 }
+
+/// 双击 Shift 的间隔（毫秒，[`Config::shift_double_tap`]）：单按松开以后这么久以内又按下 Shift、
+/// 再单按一下，两下都不算（JetBrains 的双击 Shift 是「到处搜索」，#253）。系统的双击间隔多在 300–500。
+/// 没在打字时第一下立刻就切、第二下切回去（[`ShiftTap::switched`]），提示不用等这么久（#310）。
+pub const SHIFT_DOUBLE_TAP_MS: u64 = 350;
 
 impl Key {
     /// 按下一个键，不带修饰键。
@@ -361,11 +373,12 @@ pub struct Frame {
     pub learned: bool,
     /// 这次调用以后的输入模式。
     pub mode: Mode,
-    /// 这次调用切换了输入模式（单按 Shift、set_mode）：外壳更新状态栏、提示。
+    /// 这次调用切换了输入模式（单按 Shift、set_mode）：外壳更新状态栏、提示。开着
+    /// [`Config::shift_double_tap`] 时等着双击的那一下单按在 tick、别的键（OBSERVE 也算）里切。
     pub mode_changed: bool,
     /// 互译中（「译」、有翻译器、输入框能翻译）：外壳画原文、译文、提示。
     pub translate: Option<TranslateView>,
-    /// 大于 0：过这么久（毫秒）调一次 [`Session::tick`]（等译文、等发请求）。
+    /// 大于 0：过这么久（毫秒）调一次 [`Session::tick`]（等译文、等发请求、单按 Shift 等双击）。
     pub wake_after_ms: u32,
     /// 候选框上方的提示（工具栏、表情面板），没有是空串。
     pub aux: String,
@@ -521,12 +534,25 @@ pub struct Config {
     pub shift_toggle: ShiftToggle,
     /// 按住 Shift 多久以内松开才算单按（毫秒）：按久了多半是想打大写或者犹豫了。
     pub shift_tap_ms: u32,
+    /// 双击 Shift 不切换（#253，JetBrains 的双击 Shift 是「到处搜索」）：[`SHIFT_DOUBLE_TAP_MS`]
+    /// 以内又单按一下就两下都不算，模式回到第一下之前。没在打字时第一下立刻就切（提示马上出来，#310），
+    /// 第二下切回去；打字途中（切了撤不回去）第一下先不切，等：按了别的键（这个键照切了以后的模式处理）、
+    /// 到了时间（[`Session::tick`]）、第二下没算成单按时才切。外壳要会按 frame 的 `wake_after_ms` 调 tick，并且跟着 tick、
+    /// OBSERVE、Shift 的 frame 里的 `mode_changed`，所以默认关（C 接口里旧外壳没给这一项时也是关）。
+    /// 按键没带时刻（`time_ms` 为 0）时照旧立刻切。
+    pub shift_double_tap: bool,
     /// 有「译」（外壳配好了翻译服务才开）：单按 Shift 的循环里有它（中 → 英 → 译 → 中），
     /// [`KeyAction::ToggleTranslate`] 进得去。
     pub translate_mode: bool,
     /// 另设了进出「译」的快捷键（[`KeyAction::ToggleTranslate`]）：单按 Shift 只在中 ↔ 英之间切
     /// （在「译」里单按回中文），不再绕到「译」。
     pub translate_key: bool,
+    /// 互译只翻一句（#191，有「译」时才起作用）：单按 Shift 只在中 ↔ 英之间切；开着
+    /// [`Config::shift_double_tap`] 时双击 Shift 不再两下都不算，而是进「译」（打到一半的拼音带进去）。
+    /// 怎么进的「译」（双击、[`KeyAction::ToggleTranslate`]、[`Session::set_mode`]）都只翻一句：译文上屏
+    /// （按过回车、译好了才上屏的在 [`Session::tick`] 里）、Esc、Shift+回车、单按 Shift、在「译」里再双击 /
+    /// 按互译键都回到进来前的模式（中或英），frame 里带 `mode_changed`。默认关，关着时和以前一样。
+    pub translate_one_shot: bool,
     /// 只打一个 v 再按空格打开工具栏（双拼、五笔、互译时不开）。
     pub toolbar: bool,
     /// 记剪贴板历史（设置里开了）：工具栏「剪贴板」页的提示看它。
@@ -565,8 +591,10 @@ impl Default for Config {
             auto_space: 0,
             shift_toggle: ShiftToggle::Both,
             shift_tap_ms: 500,
+            shift_double_tap: false,
             translate_mode: false,
             translate_key: false,
+            translate_one_shot: false,
             toolbar: true,
             clipboard_history: false,
             shuangpin_keys: false,
@@ -634,6 +662,27 @@ const EMOJI_SLOT: usize = 2;
 /// 五笔的逐码提示最多列几个（只打一码时以它开头的有四五千条，列多了没用）。
 const WUBI_MORE: usize = 50;
 
+/// 开发者模式的记录（[`crate::devlog`]，默认关）：开着时会话把每次选词、上屏、放弃记成 JSON 攒在
+/// `out` 里，C 接口每次调用完取走写文件。密码框（[`key_hints::NO_LEARN`]）里什么都不攒。
+#[derive(Clone, Debug, Default)]
+struct Trace {
+    on: bool,
+    /// 攒着还没取走的事件。
+    out: Vec<Value>,
+    /// 这次输入里已经选的几步（句首词、以词定字），上屏或放弃时跟着事件一起交出去。
+    steps: Vec<Value>,
+    /// 这次输入从第一个键起按过的键（字母原样，别的键写成 `<名字>`）。
+    keys: String,
+    /// 这次输入第一个键的时刻（按键没带时刻是 0）。
+    started_ms: u64,
+    /// 这次调用是怎么来的：按键的名字，或者 click（鼠标点候选）、reset、mode。
+    via: String,
+    /// 这次调用的时刻（按键带的；没带、不是按键来的是 0）。
+    at_ms: u64,
+    /// 刚上屏的字：下一个键是退格时记一条 backspace。
+    last_commit: Option<String>,
+}
+
 /// 一个输入框的会话。只能在一个线程里用。
 ///
 /// 引擎是后台载入的，载入好之前 `engine` 是 None（照样能打字，只是没有候选）。
@@ -677,6 +726,16 @@ pub struct Session<'e> {
     /// 会话自己记的上一个字：上屏的最后一个字，或者交给应用的数字、标点。
     /// 外壳读不到周围文字时，标点看它（3.14 的点）。
     last_char: Option<char>,
+    /// 上一个键是交给应用的退格：那时外壳报的光标前的字（#260）。应用删字、再报新的周围文字是异步的，
+    /// 紧接着的下一个键报来的要是还和退格时一样，多半还是删之前的（删掉的那个数字），不能当真。
+    backspace_prev: Option<Option<char>>,
+    /// 上一个键（修饰键不算）时外壳报的光标前的字；没带 [`key_hints::SURROUNDING`] 是 None。
+    reported_prev: Option<Option<char>>,
+    /// 会话上屏那一下外壳报的光标前的字（#295）。有的应用（Electron 系）报周围文字慢好几拍，
+    /// 上屏以后的键报来的还是上屏之前的那个字：只要还和它一样、又和会话自己记的上一个字不一样，
+    /// 就是应用还没跟上，用会话自己记的。报来的变了（跟上了，或者光标真的挪了）就照常信应用的；
+    /// 报的是光标前没有字时不算（空输入框上屏以后又被应用清空）。
+    commit_prev: Option<Option<char>>,
     /// 这次按键时外壳给的输入框情况（[`key_hints`]）。
     hints: u32,
     mode: Mode,
@@ -696,6 +755,8 @@ pub struct Session<'e> {
     undo_commit: Option<std::ops::Range<u64>>,
     /// 这次上屏开始学习前的学习日志位置（没有已选的词时，上屏的学习从这里算）。
     commit_start: Option<u64>,
+    /// 开发者模式的记录（默认关），见 [`Session::set_trace`]。
+    trace: Trace,
     /// 上屏以后的联想，没有是 None。
     association: Option<Association>,
     /// 这次调用选词上屏了（后面没再上屏标点之类）：调用结束时出联想。
@@ -749,6 +810,9 @@ impl Default for Session<'_> {
             quotes: [false; 2],
             prev_char: None,
             last_char: None,
+            backspace_prev: None,
+            reported_prev: None,
+            commit_prev: None,
             hints: 0,
             mode: Mode::Chinese,
             mode_changed: false,
@@ -760,6 +824,7 @@ impl Default for Session<'_> {
             now_ms: 0,
             undo_commit: None,
             commit_start: None,
+            trace: Trace::default(),
             association: None,
             association_due: false,
             next_char: None,
@@ -849,6 +914,10 @@ impl<'e> Session<'e> {
         if key.time_ms != 0 {
             self.now_ms = key.time_ms;
         }
+        if self.trace.on {
+            self.trace.via = key_token(key);
+            self.trace.at_ms = key.time_ms;
+        }
         if let Some(handled) = self.shift_key(key) {
             return self.frame(handled);
         }
@@ -858,15 +927,71 @@ impl<'e> Session<'e> {
         if key.release {
             return self.frame(false);
         }
+        // 退格交给了应用以后，下一个键报来的光标前的字还和退格时一样：多半是应用还没报新的（删掉的数字还在），
+        // 当作不知道（#260：删掉数字以后标点还是半角）。连按两个一样的字再删一个（11 删成 1）也会这样当，
+        // 只是那一下标点按汉字后面的算，比一直半角好
+        let stale = !is_modifier_keysym(key.keysym)
+            && self.backspace_prev.take().is_some_and(|before| key.prev_char.is_some() && before == key.prev_char);
+        let key = &if stale {
+            Key {
+                prev_char: None,
+                hints: key.hints & !key_hints::SURROUNDING,
+                ..*key
+            }
+        } else {
+            *key
+        };
+        if stale {
+            self.last_char = None;
+        }
+        // 上屏以后报来的光标前的字还是上屏之前的那个、和会话自己记的上一个字对不上：应用报周围文字慢了
+        // （Electron 系慢好几拍，#295：「1:1复刻」后面的句号被当成数字后面的，成了半角点），用会话自己记的。
+        // 只认「和上屏前一模一样」：报来的是别的字就是光标真的挪了，照常信应用的。上屏以后把光标点回
+        // 原来那个字后面也会这样当，到下一次上屏为止。光标前没有字的不算：空的输入框里上屏、
+        // 应用又把它清空了（聊天框点了发送）很常见，那时上文要作废
+        let modifier_key = is_modifier_keysym(key.keysym);
+        let reported = (key.hints & key_hints::SURROUNDING != 0).then_some(key.prev_char);
+        let lagging = key.prev_char.is_some()
+            && self.commit_prev == reported
+            && self.last_char.is_some_and(|own| Some(own) != key.prev_char);
+        if !modifier_key {
+            // 外壳报修饰键时可能不带周围文字，不拿它当「报来的变了」
+            self.reported_prev = reported;
+            if !lagging {
+                self.commit_prev = None;
+            }
+        }
+        let key = &if lagging {
+            Key {
+                prev_char: self.last_char,
+                ..*key
+            }
+        } else {
+            *key
+        };
         self.prev_char = key.prev_char;
         self.next_char = key.next_char;
-        self.hints = key.hints;
+        if !matches!(key.keysym, keysym::SHIFT_L | keysym::SHIFT_R) {
+            // 外壳报 Shift 时不带提示：留着上一个键的（密码框里双击 Shift 进不了「译」，#191）
+            self.hints = key.hints;
+        }
+        // 开发者模式：打字途中的键记进这次输入的按键串（开始这次输入的那个键在处理完以后记）
+        let traced = self.trace.on && !is_modifier_keysym(key.keysym);
+        let was_composing = self.composing();
+        if traced && was_composing {
+            self.trace_key();
+        }
         if !is_modifier_keysym(key.keysym) {
             // 上屏后紧接着按退格（编辑区空着，退格要交给应用删字）：刚才那次上屏是打错了，
             // 学到的东西退回去。按了别的键就不算了（只修最近一次、只在紧接着时）
             let undo = self.undo_commit.take();
             if let Some(span) = undo.filter(|_| self.backspace_undoes(key)) {
                 self.unlearn(&span);
+            }
+            if let Some(text) = self.trace.last_commit.take() {
+                if self.tracing() && self.backspace_undoes(key) {
+                    self.trace.out.push(json!({"e": "backspace", "text": text}));
+                }
             }
         }
         let surrounding = key.hints & key_hints::SURROUNDING != 0;
@@ -890,10 +1015,194 @@ impl<'e> Session<'e> {
             if !self.composing() {
                 self.set_context("");
             }
+            if key.keysym == keysym::BACKSPACE && !self.composing() {
+                self.backspace_prev = Some(reported.flatten().or(key.prev_char));
+                self.last_char = None;
+            }
+            // 应用自己会打上的字（数字、半角标点、英文模式的字母）会话记了；别的键（方向键、退格、回车、
+            // 快捷键）以后光标前是什么会话不知道，报来的不再当成慢了的
+            let typed = key.modifiers & (modifier::CTRL | modifier::ALT | modifier::SUPER) == 0
+                && char::from_u32(key.keysym).is_some_and(|c| c.is_ascii_graphic());
+            if !typed {
+                self.commit_prev = None;
+            }
             self.pair_key_passed(key);
+        }
+        if traced {
+            if !was_composing && self.composing() {
+                self.trace_key();
+            }
+            self.trace_settle();
         }
         self.settle_association();
         self.frame(handled)
+    }
+
+    /// 开发者模式的记录（[`crate::devlog`]）开不开。关上时攒着的都丢掉。
+    pub fn set_trace(&mut self, on: bool) {
+        if self.trace.on != on {
+            self.trace = Trace { on, ..Trace::default() };
+        }
+    }
+
+    /// 取走攒着的记录（每条一个 JSON 对象，没有时刻：写文件的时候加）。
+    pub fn take_trace(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.trace.out)
+    }
+
+    /// 现在记不记：开着，而且不在密码框里。
+    fn tracing(&self) -> bool {
+        self.trace.on && !self.sensitive()
+    }
+
+    /// 把这次调用的键记进这次输入的按键串。
+    fn trace_key(&mut self) {
+        // 工具栏、表情面板里打的是搜索词，不是要上屏的输入：不记
+        if !self.tracing() || self.tool.is_some() {
+            return;
+        }
+        if self.trace.keys.is_empty() {
+            self.trace.started_ms = self.trace.at_ms;
+        }
+        let token = &self.trace.via;
+        if token.chars().count() == 1 {
+            self.trace.keys.push_str(token);
+        } else {
+            self.trace.keys.push('<');
+            self.trace.keys.push_str(token);
+            self.trace.keys.push('>');
+        }
+    }
+
+    /// 记一步选词，选之前调（记的是那时还没选的输入和候选框里的候选）。index 是全部候选里的序号；
+    /// None 是没选候选、原样上屏输入。part：以词定字只取了这个词的第一个（first）还是最后一个（last）字。
+    fn trace_step(&mut self, index: Option<usize>, chosen: Option<&Candidate>, part: &str) {
+        if !self.tracing() {
+            return;
+        }
+        let size = self.page_size();
+        let keep = (size * 2)
+            .max(index.map_or(0, |i| i + 1))
+            .min(crate::devlog::MAX_CANDIDATES);
+        let rest = self.remaining().to_owned();
+        let list = self.candidates();
+        let total = list.len();
+        let cands: Vec<Value> = list.iter().take(keep).map(trace_candidate).collect();
+        let mut step = json!({
+            "via": self.trace.via,
+            "rest": rest,
+            "pick": index.map_or(0, |i| i + 1),
+            "page": self.page,
+            "page_size": size,
+            "total": total,
+            "cands": cands,
+        });
+        if self.expanded {
+            step["expanded"] = true.into();
+        }
+        match chosen {
+            Some(c) => {
+                step["text"] = c.text.as_str().into();
+                step["consumed"] = c.consumed.into();
+                step["kind"] = kind_name(c.kind).into();
+                if !c.pinyin.is_empty() {
+                    step["pinyin"] = c.pinyin.as_str().into();
+                }
+                if c.commit != c.text {
+                    step["commit"] = c.commit.as_str().into();
+                }
+            }
+            None => {
+                step["text"] = rest.as_str().into();
+                step["consumed"] = rest.len().into();
+                step["kind"] = "raw".into();
+            }
+        }
+        if !part.is_empty() {
+            step["char"] = part.into();
+        }
+        self.trace.steps.push(step);
+    }
+
+    /// 一条 commit / abandon 事件公共的几项。
+    fn trace_event(&self, kind: &str, steps: Vec<Value>, keys: String) -> Value {
+        let mode = match self.mode {
+            Mode::Chinese => "zh",
+            Mode::English => "en",
+            Mode::Translate => "translate",
+        };
+        let scheme = if self.wubi() {
+            if self.temp_pinyin() { "wubi-pinyin".to_owned() } else { "wubi".to_owned() }
+        } else if let Some(config) = self.engine.map(Engine::config).filter(|c| c.shuangpin) {
+            format!("shuangpin:{}", config.shuangpin_scheme.id())
+        } else {
+            "pinyin".to_owned()
+        };
+        let mut event = json!({
+            "e": kind,
+            "mode": mode,
+            "scheme": scheme,
+            "input": self.input,
+            "context": self.context,
+            "keys": keys,
+            "steps": steps,
+        });
+        if let Some(config) = self.engine.map(Engine::config) {
+            // 排序跟着这几项变：回放的时候要照着设
+            event["cfg"] = json!({
+                "fuzzy": config.fuzzy,
+                "traditional": config.traditional,
+                "typo": config.typo_correction,
+                "english": config.english_candidate,
+                "nnlm": config.nnlm_rerank,
+            });
+        }
+        event
+    }
+
+    /// 这次输入要上屏了（清空编辑区之前调）：记一条 commit。
+    fn trace_commit(&mut self, text: &str) {
+        if !self.trace.on {
+            return;
+        }
+        let steps = std::mem::take(&mut self.trace.steps);
+        let keys = std::mem::take(&mut self.trace.keys);
+        let started = std::mem::take(&mut self.trace.started_ms);
+        self.trace.last_commit = None;
+        if self.sensitive() || (steps.is_empty() && self.input.is_empty()) {
+            return;
+        }
+        let mut event = self.trace_event("commit", steps, keys);
+        event["text"] = text.into();
+        if started != 0 && self.trace.at_ms >= started {
+            event["ms"] = (self.trace.at_ms - started).into();
+        }
+        self.trace.out.push(event);
+        self.trace.last_commit = Some(text.to_owned());
+    }
+
+    /// 这次输入放弃了（Esc、失去焦点；清空编辑区之前调）：记一条 abandon。上屏走的是 [`Session::trace_commit`]，
+    /// 它已经把按键串取走了，这里就不再记。
+    fn trace_abandon(&mut self) {
+        if !self.trace.on || self.trace.keys.is_empty() {
+            return;
+        }
+        let steps = std::mem::take(&mut self.trace.steps);
+        let keys = std::mem::take(&mut self.trace.keys);
+        self.trace.started_ms = 0;
+        if self.sensitive() {
+            return;
+        }
+        let mut event = self.trace_event("abandon", steps, keys);
+        event["via"] = self.trace.via.as_str().into();
+        self.trace.out.push(event);
+    }
+
+    /// 按键处理完：编辑区空了、按键串还在，是一个一个删光的，也算放弃。
+    fn trace_settle(&mut self) {
+        if !self.composing() {
+            self.trace_abandon();
+        }
     }
 
     /// 联想开着时的键。Some：联想处理完了；None：联想关了（或者是单按的修饰键，联想留着），照原来的规则处理。
@@ -1037,10 +1346,35 @@ impl<'e> Session<'e> {
             self.learn(plain, "");
             self.learned = true;
         }
+        if self.tracing() {
+            let cands: Vec<Value> = state
+                .items
+                .iter()
+                .take(crate::devlog::MAX_CANDIDATES)
+                .map(trace_candidate)
+                .collect();
+            self.trace.steps.push(json!({
+                "via": self.trace.via,
+                "rest": "",
+                "pick": index + 1,
+                "total": state.items.len(),
+                "text": item.text,
+                "kind": "association",
+                "cands": cands,
+            }));
+        }
         self.finish(item.commit.clone());
         self.last_choice = Some(item.clone());
         self.association_due = true;
         true
+    }
+
+    /// 开发者模式：这次调用不是按键来的（鼠标点候选、失去焦点、外面切了模式）。
+    fn trace_via(&mut self, via: &str) {
+        if self.trace.on {
+            self.trace.via = via.to_owned();
+            self.trace.at_ms = 0;
+        }
     }
 
     /// 这个键是上屏后紧接着的退格：不带修饰键（CapsLock、NumLock 不算），没在打字、没开面板，
@@ -1115,6 +1449,15 @@ impl<'e> Session<'e> {
             }
         }
         let sym = key.keysym;
+        // 开着大写锁定、没在打字、也不在「译」里攒原文：字母、数字、标点都按英文半角直接给应用，
+        // 不进拼音、不换成中文标点（#271）。打字途中照旧进编辑区；Shift + 字母不受影响
+        if key.modifiers & modifier::CAPS != 0
+            && !self.composing()
+            && !self.translating()
+            && char::from_u32(sym).is_some_and(|c| c.is_ascii_graphic())
+        {
+            return self.english_key(key);
+        }
         // 打拼音途中的隔音符（xi'an）下面单独处理；打五笔码时它是标点
         if let Some(c) = visible_symbol(sym).filter(|&c| !(c == '\'' && self.composing() && !self.wubi_code())) {
             return self.symbol_key(c, key);
@@ -1183,6 +1526,11 @@ impl<'e> Session<'e> {
     pub fn tick(&mut self, now_ms: u64) -> Frame {
         self.last_choice = None;
         self.now_ms = now_ms;
+        // 单按 Shift 等双击等到了时间：切（第二下正按着时等它松开再说）
+        let due = self.shift.pending.is_some_and(|at| now_ms.saturating_sub(at) >= SHIFT_DOUBLE_TAP_MS);
+        if due && self.shift.down.is_none() {
+            self.flush_shift_tap();
+        }
         self.poll_translation();
         self.frame(true)
     }
@@ -1247,6 +1595,8 @@ impl<'e> Session<'e> {
             self.translation.requested = None;
             self.clear_translation();
             self.push_commit(&snap.text);
+            // 只翻一句：译文上屏了，回到进来前的模式（按过回车、等译好的在 tick 里到这儿）
+            self.finish_one_shot();
             return;
         }
         self.translation.pending = true;
@@ -1269,12 +1619,18 @@ impl<'e> Session<'e> {
             return None;
         }
         if self.translation.source.is_empty() {
+            if key.keysym == keysym::ESCAPE && self.one_shot() {
+                // 只翻一句、还什么都没打：Esc 是不翻了，回到进来前的模式
+                self.finish_one_shot();
+                return Some(true);
+            }
             return None;
         }
         match key.keysym {
             keysym::RETURN | keysym::KP_ENTER => {
                 if key.modifiers & modifier::SHIFT != 0 {
                     self.commit_source();
+                    self.finish_one_shot();
                 } else {
                     self.commit_translation();
                 }
@@ -1286,6 +1642,7 @@ impl<'e> Session<'e> {
             }
             keysym::ESCAPE => {
                 self.clear_translation();
+                self.finish_one_shot();
                 Some(true)
             }
             keysym::BACKSPACE => {
@@ -1757,6 +2114,10 @@ impl<'e> Session<'e> {
     /// 切到 mode（外部命令、设置里的默认模式、外壳全局的模式）。切到英文时打到一半的原样上屏。
     pub fn set_mode(&mut self, mode: Mode) -> Frame {
         self.last_choice = None;
+        self.trace_via("mode");
+        // 外面直接定了模式：还在等双击的那一下单按不再切，先切了的那一下也不再撤
+        self.shift.pending = None;
+        self.shift.switched = None;
         self.switch_mode(mode);
         self.frame(true)
     }
@@ -1785,14 +2146,29 @@ impl<'e> Session<'e> {
         self.mode_changed = true;
     }
 
-    /// 单按 Shift 循环切换：中 → 英 →（有「译」、没另设进出「译」的键时）译 → 中。
+    /// 单按 Shift 循环切换：中 → 英 →（有「译」、没另设进出「译」的键、不是只翻一句时）译 → 中。
+    /// 只翻一句（[`Config::translate_one_shot`]）时在「译」里单按是不翻了，回到进来前的模式。
     fn toggle_mode(&mut self) {
+        let cycle = self.config.translate_mode && !self.config.translate_key && !self.config.translate_one_shot;
         let next = match self.mode {
             Mode::Chinese => Mode::English,
-            Mode::English if self.config.translate_mode && !self.config.translate_key => Mode::Translate,
+            Mode::English if cycle => Mode::Translate,
+            Mode::Translate if self.one_shot() => self.translate_from,
             Mode::English | Mode::Translate => Mode::Chinese,
         };
         self.switch_mode(next);
+    }
+
+    /// 互译只翻一句开着，而且有「译」。
+    fn one_shot(&self) -> bool {
+        self.config.translate_one_shot && self.config.translate_mode
+    }
+
+    /// 只翻一句的「译」翻完了（译文、原文上屏）或者不翻了（Esc）：回到进来前的模式。
+    fn finish_one_shot(&mut self) {
+        if self.mode == Mode::Translate && self.one_shot() {
+            self.switch_mode(self.translate_from);
+        }
     }
 
     /// 进出「译」的快捷键：在「译」里回到进来前的模式（翻译不能用了也回得去）；不在就进「译」，
@@ -1814,9 +2190,17 @@ impl<'e> Session<'e> {
     /// 和以前 Linux 外壳的规矩一样：按下时带着 Ctrl / Alt / Super、外壳开着面板时不算；
     /// 按住不放的自动重复不重新计时；松开时按键码认（没有键码时按符号）；
     /// 按下以后按了别的键（按下或松开）就不算；按住超过 shift_tap_ms 不算。
+    ///
+    /// 开着 [`Config::shift_double_tap`] 时单按先记下不切：别的键（OBSERVE 也算）、不算单按的
+    /// Shift、过了双击间隔才按下的 Shift 都让它先切（这个键照切了以后的模式接着处理）；
+    /// 间隔以内又单按一下，两下都不算。
     fn shift_key(&mut self, key: &Key) -> Option<bool> {
         let sym = key.keysym;
         let is_shift = sym == keysym::SHIFT_L || sym == keysym::SHIFT_R;
+        if !is_shift {
+            // 别的键：等双击的那一下单按不等了，先切
+            self.flush_shift_tap();
+        }
         if !key.release {
             if !is_shift {
                 self.shift.down = None;
@@ -1833,10 +2217,20 @@ impl<'e> Session<'e> {
             if wanted && !other && !panel {
                 let held = matches!(self.shift.down, Some((s, _, _)) if s == sym) && key.repeat;
                 if !held {
+                    // 过了双击间隔才按下：上一下单按照切（先切了的不再撤），这一下重新算。
+                    // 时刻比上一下还早（外壳换了时钟）也不算双击
+                    let late = |at: u64| key.time_ms < at || key.time_ms - at > SHIFT_DOUBLE_TAP_MS;
+                    if key.time_ms != 0
+                        && (self.shift.pending.is_some_and(late)
+                            || self.shift.switched.is_some_and(|(at, _)| late(at)))
+                    {
+                        self.flush_shift_tap();
+                    }
                     self.shift.down = Some((sym, key.code, key.time_ms));
                 }
             } else {
                 self.shift.down = None;
+                self.flush_shift_tap();
             }
             return None;
         }
@@ -1858,10 +2252,58 @@ impl<'e> Session<'e> {
         self.shift.down = None;
         let held_ms = key.time_ms.saturating_sub(down_at);
         if key.time_ms != 0 && down_at != 0 && held_ms > u64::from(self.config.shift_tap_ms) {
+            // 第二下按太久不算单按：第一下照切
+            self.flush_shift_tap();
+            return Some(false);
+        }
+        if let Some((_, before)) = self.shift.switched.take() {
+            // 双击，第一下已经切了：切回去，两下都不算；只翻一句（#191）时接着进出「译」
+            self.switch_mode(before);
+            if self.one_shot() {
+                self.toggle_translate();
+            }
+            return Some(true);
+        }
+        if self.shift.pending.take().is_some() {
+            // 双击：第二下在间隔以内按下（晚了的在按下时已经切过了），两下都不算。
+            // 互译只翻一句（#191）时双击是进出「译」：和互译键一样，打到一半的拼音带进去；进不了时两下都不算
+            if self.one_shot() {
+                return Some(self.toggle_translate());
+            }
+            return Some(false);
+        }
+        if self.config.shift_double_tap && key.time_ms != 0 {
+            if !self.composing() && self.translation.source.is_empty() {
+                // 没在打字：切了撤得回去，立刻切，提示马上出来（#310）；间隔以内的第二下再切回去
+                let before = self.mode;
+                self.toggle_mode();
+                self.shift.switched = Some((key.time_ms, before));
+                return Some(true);
+            }
+            // 打字途中：先不切，等等看有没有第二下（frame 的 wake_after_ms 叫外壳到时间调 tick）
+            self.shift.pending = Some(key.time_ms);
             return Some(false);
         }
         self.toggle_mode();
         Some(true)
+    }
+
+    /// 还在等双击的那一下单按：现在切（没等来第二下）；先切了的那一下不再撤。
+    fn flush_shift_tap(&mut self) {
+        self.shift.switched = None;
+        if self.shift.pending.take().is_some() {
+            self.toggle_mode();
+        }
+    }
+
+    /// 等双击时外壳过多久调 tick；不在等是 0。第二下正按着时不用叫：松开时就知道了。
+    fn shift_wake_ms(&self) -> u32 {
+        match self.shift.pending {
+            Some(at) if self.shift.down.is_none() => {
+                (at + SHIFT_DOUBLE_TAP_MS).saturating_sub(self.now_ms).clamp(1, SHIFT_DOUBLE_TAP_MS) as u32
+            }
+            _ => 0,
+        }
     }
 
     /// 英文模式、没在打字：按键交给应用；汉字后面打字母、数字要补空格时自己连空格一起上屏。
@@ -1883,7 +2325,7 @@ impl<'e> Session<'e> {
     /// 字母、隔音符以外的可见 ASCII 字符（标点、符号、数字），会话的选词、翻页规则都没用上它时。
     ///
     /// - 正在输入：先上屏候选（光标停在句首词上时接着选，直到整句上屏），再上屏这个字符
-    ///   （全角样式下有中文标点的换成中文标点，数字后面的保持英文）
+    ///   （全角样式下有中文标点的换成中文标点，数字写法里的符号保持英文）
     /// - 没在输入：有中文标点的换成中文标点上屏；数字前面要补空格（汉字后面打数字）就自己上屏；
     ///   别的交给应用
     fn symbol_key(&mut self, c: char, key: &Key) -> bool {
@@ -1906,7 +2348,7 @@ impl<'e> Session<'e> {
             return true;
         }
         if self.translating() {
-            // 互译时打的字都进原文：数字、没有中文写法的符号、数字后面的点（3.14）也是
+            // 互译时打的字都进原文：数字、没有中文写法的符号、数字写法里的点（3.14）也是
             let text = self.punct_text(c, self.last_char).unwrap_or_else(|| c.to_string());
             self.emit(&text);
             return true;
@@ -1938,7 +2380,7 @@ impl<'e> Session<'e> {
     ///
     /// - 右标点正好是最里面那一对的右半边：不上屏，光标右移跳过补好的那个。不管前面是什么字，
     ///   数字后面也跳（（3）），应用说光标后面不是它时（光标早挪走了）配对作废、照常上屏
-    /// - 左标点（数字后面的照常是半角，不配对）：上屏成对的，光标左移一格放到中间
+    /// - 左标点（数字后面保持半角的不配对）：上屏成对的，光标左移一格放到中间
     fn auto_pair_key(&mut self, c: char, prev: Option<char>) -> bool {
         if !self.config.auto_pair_punct || self.config.punct_style != PunctStyle::Fullwidth || self.translating() {
             return false;
@@ -1952,7 +2394,8 @@ impl<'e> Session<'e> {
                 self.pairs.clear();
             }
         }
-        if prev.is_some_and(|p| p.is_ascii_digit()) {
+        // 数字后面保持半角的（a[3] 的 [）不配对；括号、引号数字后面也是中文的（#250），照常配对
+        if prev.is_some_and(|p| p.is_ascii_digit()) && crate::symbols::numeric_punct(c) {
             return false;
         }
         let Some((open, close)) = crate::symbols::auto_pair(c) else {
@@ -2041,7 +2484,7 @@ impl<'e> Session<'e> {
         }
     }
 
-    /// c 在全角样式下换成的中文标点；半角样式、数字后面、没有中文标点的是 None。
+    /// c 在全角样式下换成的中文标点；半角样式、数字写法里的符号、没有中文标点的是 None。
     fn punct_text(&mut self, c: char, prev: Option<char>) -> Option<String> {
         crate::symbols::punct_with(c, self.config.punct_style, prev, &mut self.quotes).map(str::to_owned)
     }
@@ -2446,16 +2889,52 @@ impl<'e> Session<'e> {
     /// emoji、日期时间这类没学过）；什么也没学过、是自定义词时什么也不做。
     /// 五笔码的候选是码表里的，五笔也不学，没有可忘的（同一个词拼音学过的不能顺手删掉）。
     fn forget_current(&mut self) {
+        if let Some(index) = self.current_index() {
+            self.forget_at(index);
+        }
+    }
+
+    /// 全部候选里第 index 个（不分页，和 [`Session::choose`] 一样）能不能忘掉：是学过的词
+    /// （用户词库里有、有选词热度或搭配，见 [`Engine::can_forget`]）。词库里本来就有、没学过的，
+    /// 自定义词，emoji、计算结果、日期时间，五笔码的候选，开着工具栏、表情面板、联想时，越界时都是 false。
+    /// 外壳的右键菜单据此决定给不给「忘掉这个词」；不改编辑区和候选框。
+    pub fn can_forget(&mut self, index: usize) -> bool {
+        let Some(engine) = self.engine else {
+            return false;
+        };
+        if !self.composing() || self.tool.is_some() || self.association.is_some() || self.wubi_code() {
+            return false;
+        }
+        self.candidates()
+            .get(index)
+            .is_some_and(|c| c.kind == CandidateKind::Word && engine.can_forget(&c.text))
+    }
+
+    /// 鼠标右键「忘掉这个词」：忘掉全部候选里第 index 个（不分页），和光标在它上面按 Ctrl+Delete 一样，
+    /// 候选原地重算，编辑区、页码和光标不动，真忘掉了 frame 带 `forgot`。没东西可忘时什么也不做；
+    /// 没在打字、开着工具栏 / 表情面板 / 联想、序号不对时 handled = false。
+    pub fn forget(&mut self, index: usize) -> Frame {
+        let ok = self.composing()
+            && self.tool.is_none()
+            && self.association.is_none()
+            && index < self.candidates().len();
+        if ok {
+            self.forget_at(index);
+        }
+        self.frame(ok)
+    }
+
+    /// 忘掉全部候选里第 index 个，见 [`Session::forget_current`]。
+    fn forget_at(&mut self, index: usize) {
         let Some(engine) = self.engine else {
             return;
         };
         if self.wubi_code() {
             return;
         }
-        let Some(index) = self.current_index() else {
+        let Some(chosen) = self.candidates().get(index) else {
             return;
         };
-        let chosen = &self.candidates[index];
         if chosen.kind != CandidateKind::Word || !engine.forget_word(&chosen.text) {
             return;
         }
@@ -2515,6 +2994,7 @@ impl<'e> Session<'e> {
         };
         self.last_choice = None;
         self.last_choice_index = 0;
+        self.trace_step(Some(index), Some(&chosen), if last { "last" } else { "first" });
         if chosen.consumed < self.remaining().len() {
             let mark = self.learn_mark();
             self.push_selection(Selection {
@@ -2633,8 +3113,14 @@ impl<'e> Session<'e> {
     /// 上文也不算数了（回来时光标可能在别处）。互译攒着的原文不动，要丢掉用 [`Session::clear_translation`]。
     pub fn reset(&mut self, commit_pending: bool) -> Frame {
         self.last_choice = None;
+        self.trace_via("reset");
+        if !commit_pending {
+            self.trace.last_commit = None;
+        }
         // 切走输入法、失去焦点、点鼠标挪了光标（应用会重置输入法）：会话看不到之后光标去了哪
         self.pairs.clear();
+        self.reported_prev = None;
+        self.commit_prev = None;
         self.close_association();
         self.last_choice_index = 0;
         if commit_pending && self.composing() {
@@ -2649,8 +3135,9 @@ impl<'e> Session<'e> {
             // 工具栏、表情面板跟着编辑区一起收：失去焦点后面板已经看不见了，会话里还开着的话，
             // 回来打的字母进了表情搜索，空格和数字上屏的是表情，单按 Shift 也切不了中英文
             self.close_tool();
-            // 按着 Shift 时切走的，回来松开不算「单按 Shift」
+            // 按着 Shift 时切走的，回来松开不算「单按 Shift」；先切了的那一下也不再撤
             self.shift.down = None;
+            self.shift.switched = None;
             self.undo_commit = None;
         }
         if commit_pending && !self.translation.source.is_empty() {
@@ -2666,6 +3153,10 @@ impl<'e> Session<'e> {
         let (shown, shown_caret) = self.segmented_remaining();
         let preedit_cursor = selected.len() + shown_caret;
         let preedit = selected + &shown;
+        if self.pending.is_some() && self.commit_prev.is_none() {
+            // 这次调用有字上屏（按键、鼠标点候选都走这里）：记下上屏前外壳报的光标前的字，见 commit_prev
+            self.commit_prev = self.reported_prev;
+        }
         let mut frame = Frame {
             handled,
             commit: self.pending.take(),
@@ -2674,7 +3165,7 @@ impl<'e> Session<'e> {
             mode: self.mode,
             mode_changed: std::mem::take(&mut self.mode_changed),
             translate: None,
-            wake_after_ms: 0,
+            wake_after_ms: self.shift_wake_ms(),
             aux: String::new(),
             preedit_cursor,
             preedit,
@@ -2695,7 +3186,9 @@ impl<'e> Session<'e> {
         }
         if let Some((view, wake)) = self.translate_view() {
             frame.translate = Some(view);
-            frame.wake_after_ms = wake;
+            if wake > 0 && (frame.wake_after_ms == 0 || wake < frame.wake_after_ms) {
+                frame.wake_after_ms = wake;
+            }
         }
         frame.aux = self.notice(n);
         if n == 0 {
@@ -2791,6 +3284,9 @@ impl<'e> Session<'e> {
 
     /// 放弃编辑区（Esc、删光、失去焦点）：已选的句首词学到的东西也退回去（选错了才会放弃）。
     fn clear(&mut self) {
+        if !self.input.is_empty() {
+            self.trace_abandon();
+        }
         while self.pop_selection() {}
         self.input.clear();
         self.caret = None;
@@ -3164,6 +3660,7 @@ impl<'e> Session<'e> {
     pub fn choose(&mut self, index: usize) -> Frame {
         self.last_choice = None;
         self.last_choice_index = 0;
+        self.trace_via("click");
         if self.tool.is_some() {
             let ok = self.tool.as_ref().is_some_and(|t| index < t.items.len());
             if ok {
@@ -3186,6 +3683,7 @@ impl<'e> Session<'e> {
     pub fn select(&mut self, index: usize) -> Frame {
         self.last_choice = None;
         self.last_choice_index = 0;
+        self.trace_via("click");
         if self.tool.is_some() {
             let shown = self.frame(false);
             return self.choose(shown.cand_start + index);
@@ -3209,6 +3707,7 @@ impl<'e> Session<'e> {
         let Some(chosen) = self.candidates().get(index).cloned() else {
             return false;
         };
+        self.trace_step(Some(index), Some(&chosen), "");
         let remaining = self.remaining().len();
         match chosen.kind {
             CandidateKind::Emoji => {
@@ -3255,6 +3754,7 @@ impl<'e> Session<'e> {
     }
 
     fn commit_input_now(&mut self) {
+        self.trace_step(None, None, "");
         let tail = self.remaining().to_owned();
         self.commit_with(&tail, "");
     }
@@ -3263,6 +3763,11 @@ impl<'e> Session<'e> {
     fn commit_with(&mut self, tail: &str, tail_pinyin: &str) {
         let text = self.selected_text() + tail;
         self.commit_start = Some(self.learn_mark());
+        // 从候选框里选的原始英文串：拼音就是原串的小写（Verah / verah）。
+        // 回车、标点上屏的原始串传的是空拼音，不会走到这里——终端里的密码照样不学。
+        let english = !tail.is_empty()
+            && tail.bytes().all(|b| b.is_ascii_alphabetic())
+            && tail.eq_ignore_ascii_case(tail_pinyin);
         // 回车、打字途中按标点上屏的原始字母串（没有拼音）不记：排序用不上它（原始串和英文候选的位置
         // 不看选词记录，没有拼音也收不进用户词库），记下来只是在 history.tsv 里留一份明文——
         // 终端里的 sudo 提示没有密码框标记，中文模式下打密码再回车，密码就这样进了输入习惯
@@ -3270,12 +3775,19 @@ impl<'e> Session<'e> {
         let learns = !self.selections.is_empty() || (!tail.is_empty() && !raw_tail);
         if self.engine.is_some() && learns && !self.wubi() && !self.sensitive() {
             self.learned = true;
-            if !tail.is_empty() && !raw_tail {
+            if english {
+                // 选够次数后收进用户英文词表，下次打 verah 还原成 Verah 并排首选。
+                // 不走普通选词：w 行不存纯 ASCII，收进拼音词库也没有合法读音。
+                if let Some(engine) = self.engine {
+                    engine.record_english_selection(tail);
+                }
+            } else if !tail.is_empty() && !raw_tail {
                 // 带上拼音：选够次数后引擎会自动把这个词收进用户词库
                 self.learn(tail, tail_pinyin);
             }
             // 以词定字取出来的字对不上读音时拼音是空的，这样拼成的不学
-            if !self.selections.is_empty()
+            if !english
+                && !self.selections.is_empty()
                 && !tail.is_empty()
                 && !tail_pinyin.is_empty()
                 && self.selections.iter().all(|s| !s.pinyin.is_empty())
@@ -3338,6 +3850,7 @@ impl<'e> Session<'e> {
     /// 上屏 text（空的不上屏，frame 取走），清空编辑区。已选的词连同这次学到的都算这次上屏的，
     /// 上屏后紧接着按退格时一起撤销。
     fn finish(&mut self, text: String) {
+        self.trace_commit(&text);
         let end = self.learn_mark();
         let start = self
             .selections
@@ -3467,6 +3980,65 @@ fn ends_sentence(text: &str) -> bool {
 }
 
 /// 单独的修饰键（Shift、Ctrl、Alt、Super、CapsLock、AltGr……）。
+/// 开发者模式的记录里一个候选：`t` 字、`p` 拼音、`n` 用掉输入的字节数、`k` 类别（引擎的词不写）。
+fn trace_candidate(candidate: &Candidate) -> Value {
+    let mut out = json!({"t": candidate.text, "n": candidate.consumed});
+    if !candidate.pinyin.is_empty() {
+        out["p"] = candidate.pinyin.as_str().into();
+    }
+    if candidate.kind != CandidateKind::Word {
+        out["k"] = kind_name(candidate.kind).into();
+    }
+    out
+}
+
+fn kind_name(kind: CandidateKind) -> &'static str {
+    match kind {
+        CandidateKind::Word => "word",
+        CandidateKind::Plain => "plain",
+        CandidateKind::Emoji => "emoji",
+    }
+}
+
+/// 开发者模式的记录里一个键的名字：可见的 ASCII 字符就是它自己，别的键是名字，带 Ctrl / Alt / Super 时
+/// 前面加上；外壳认出来的候选动作（翻页按钮、热键）是 `action:` 加动作名。
+fn key_token(key: &Key) -> String {
+    if !matches!(key.action, KeyAction::None | KeyAction::Observe) {
+        return format!("action:{:?}", key.action);
+    }
+    let name = match key.keysym {
+        keysym::SPACE => "space".to_owned(),
+        keysym::RETURN | keysym::KP_ENTER => "enter".to_owned(),
+        keysym::BACKSPACE => "backspace".to_owned(),
+        keysym::TAB | keysym::ISO_LEFT_TAB => "tab".to_owned(),
+        keysym::ESCAPE => "esc".to_owned(),
+        keysym::DELETE | keysym::KP_DELETE => "delete".to_owned(),
+        keysym::LEFT => "left".to_owned(),
+        keysym::RIGHT => "right".to_owned(),
+        keysym::UP => "up".to_owned(),
+        keysym::DOWN => "down".to_owned(),
+        keysym::PAGE_UP => "pgup".to_owned(),
+        keysym::PAGE_DOWN => "pgdn".to_owned(),
+        keysym::HOME => "home".to_owned(),
+        keysym::END => "end".to_owned(),
+        keysym::SHIFT_L | keysym::SHIFT_R => "shift".to_owned(),
+        sym => match char::from_u32(sym).filter(char::is_ascii_graphic) {
+            Some(c) => c.to_string(),
+            None => format!("0x{sym:x}"),
+        },
+    };
+    let mut prefix = String::new();
+    for (bit, label) in [(modifier::CTRL, "ctrl+"), (modifier::ALT, "alt+"), (modifier::SUPER, "super+")] {
+        if key.modifiers & bit != 0 {
+            prefix.push_str(label);
+        }
+    }
+    if name.chars().count() > 1 && key.modifiers & modifier::SHIFT != 0 && name != "shift" {
+        prefix.push_str("shift+");
+    }
+    prefix + &name
+}
+
 fn is_modifier_keysym(sym: u32) -> bool {
     (0xffe1..=0xffee).contains(&sym) || (0xfe01..=0xfe13).contains(&sym)
 }
@@ -3499,31 +4071,8 @@ fn utf8_tail(text: &str, max_bytes: usize) -> &str {
 }
 
 /// 本地时间（日期时间候选用）。
-#[cfg(unix)]
 pub fn system_time() -> Option<LocalTime> {
-    let mut now: libc::time_t = 0;
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    // SAFETY: time 和 localtime_r 只写我们给的两个变量
-    unsafe {
-        libc::time(&mut now);
-        if libc::localtime_r(&now, &mut tm).is_null() {
-            return None;
-        }
-    }
-    Some(LocalTime {
-        year: tm.tm_year + 1900,
-        month: (tm.tm_mon + 1).max(0) as u32,
-        day: tm.tm_mday.max(0) as u32,
-        hour: tm.tm_hour.max(0) as u32,
-        minute: tm.tm_min.max(0) as u32,
-        second: tm.tm_sec.max(0) as u32,
-        weekday: tm.tm_wday.max(0) as u32,
-    })
-}
-
-#[cfg(not(unix))]
-pub fn system_time() -> Option<LocalTime> {
-    None
+    crate::platform::local_now()
 }
 
 #[cfg(test)]
@@ -3564,6 +4113,72 @@ mod tests {
         };
         assert!(!session.key(&release).handled);
         assert_eq!(session.input(), "ni");
+    }
+
+    #[test]
+    fn caps_lock_letters_go_straight_to_the_app() {
+        // #271、#264：开着大写锁定打 API，不进拼音编辑区，字母交给应用（或者自己上屏）
+        let mut session = Session::new();
+        for c in ['A', 'P', 'I'] {
+            let caps = Key {
+                keysym: c as u32,
+                modifiers: modifier::CAPS,
+                ..Key::default()
+            };
+            let frame = session.key(&caps);
+            assert!(!session.composing(), "{c} 进了编辑区");
+            assert!(!frame.handled || frame.commit.as_deref() == Some(&c.to_string()[..]), "{c}: {frame:?}");
+        }
+        // 打字途中照旧进编辑区；没开大写锁定时 Shift + 字母也照旧（Hello）
+        let mut session = typed("ni");
+        let caps_a = Key { keysym: u32::from(b'A'), modifiers: modifier::CAPS, ..Key::default() };
+        session.key(&caps_a);
+        assert_eq!(session.input(), "niA");
+        assert_eq!(typed("Hello").input(), "Hello");
+    }
+
+    #[test]
+    fn caps_lock_punctuation_goes_straight_to_the_app() {
+        // #271：开着大写锁定打 API_KEY、HTTP:，标点也要按英文半角给应用，不能换成中文标点
+        let mut session = Session::new();
+        for c in ['_', ':', ',', '.'] {
+            let caps = Key {
+                keysym: u32::from(c),
+                modifiers: modifier::CAPS,
+                ..Key::default()
+            };
+            let frame = session.key(&caps);
+            assert!(!frame.handled, "{c} 被吃掉了: {frame:?}");
+            assert_eq!(frame.commit, None, "{c} 上屏了: {frame:?}");
+            assert!(!session.composing(), "{c} 进了编辑区");
+        }
+        // 没开大写锁定时标点照旧换成中文标点
+        let mut session = Session::new();
+        let frame = session.key(&Key::char(','));
+        assert_eq!(frame.commit.as_deref(), Some("，"), "{frame:?}");
+    }
+
+    #[test]
+    fn deleted_digit_does_not_keep_punctuation_half_width() {
+        // #260：打了 1、退格删掉，应用还没报新的周围文字（还说光标前是 1），接着打逗号要是中文逗号
+        let with_prev = |keysym: u32, prev: char| Key {
+            keysym,
+            prev_char: Some(prev),
+            hints: key_hints::SURROUNDING,
+            ..Key::default()
+        };
+        let mut session = Session::new();
+        session.key(&with_prev(u32::from(b'1'), '好'));
+        assert!(!session.key(&with_prev(keysym::BACKSPACE, '1')).handled);
+        let frame = session.key(&with_prev(u32::from(b','), '1'));
+        assert_eq!(frame.commit.as_deref(), Some("，"), "{frame:?}");
+        // 应用报了新的（光标前是「好」）：照常中文标点；真的在数字后面（没按退格）：照旧半角
+        let mut session = Session::new();
+        session.key(&with_prev(keysym::BACKSPACE, '1'));
+        assert_eq!(session.key(&with_prev(u32::from(b','), '好')).commit.as_deref(), Some("，"));
+        let mut session = Session::new();
+        let frame = session.key(&with_prev(u32::from(b','), '1'));
+        assert!(!frame.handled || frame.commit.as_deref() == Some(","), "{frame:?}");
     }
 
     #[test]

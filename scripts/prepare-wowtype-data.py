@@ -33,6 +33,25 @@ if not lm.exists() or digest(lm)!=lm_sha:
     with lzma.open(packed) as src,open(lm.with_suffix('.tmp'),'wb') as dst:shutil.copyfileobj(src,dst)
     if digest(lm.with_suffix('.tmp'))!=lm_sha:raise RuntimeError('Word LM SHA-256 mismatch')
     lm.with_suffix('.tmp').replace(lm)
+# Preserve frequency order within each prefix bucket used by i-mode completion.
+phrases = {}
+with open(out / 'wowtype_lexicon.tsv') as lexicon:
+    for line in lexicon:
+        if line.startswith('#'):
+            continue
+        _, phrase, frequency = line.rstrip('\n').split('\t')
+        if len(phrase) >= 5:
+            phrases[phrase] = max(float(frequency), phrases.get(phrase, 0))
+with open(root / 'assets/wowtype_shijing.tsv') as poems:
+    for line in poems:
+        if not line.startswith('#'):
+            _, phrase = line.rstrip('\n').split('\t')
+            if phrase.endswith(('。', '！', '？')):
+                phrases.setdefault(phrase, 0)
+with open(out / 'wowtype_sentences.txt', 'w') as sentences:
+    for phrase in sorted(phrases, key=phrases.get, reverse=True):
+        sentences.write(phrase + '\n')
+
 # Component-pinyin table for U mode; preserve readings for candidate annotations.
 rows=[]
 body=False

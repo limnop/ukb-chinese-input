@@ -8,7 +8,7 @@
 
 从 [GitHub 发行版](https://github.com/limnop/ukb-chinese-input/releases/latest) 下载 APK，支持 Android 5.0 及以上系统。
 
-[查看 2.5.2 更新说明](doc/releases/v2.5.2.md) · [2.5.1 更新说明](doc/releases/v2.5.1.md)
+[查看 2.6.0 更新说明](doc/releases/v2.6.0.md) · [2.5.2 更新说明](doc/releases/v2.5.2.md)
 
 | 安装包 | 用途 | Android 包名 |
 | --- | --- | --- |
@@ -20,10 +20,11 @@
 ### 本分支功能
 
 - 在「设置 → 样式 → 主题」按分类浏览配色。新增磷光终端、极简石墨和雾蓝亚克力：[键盘实拍对比](doc/keyboard-themes.png)。亚克力主题使用半透明色层。
-- 拼音输入由 WowType v0.6.0 Rust 引擎配合完整雾凇词库、补充字表和词级语言模型，提供整句候选、纠错、模糊音和本地学习；注音输入保留原有实现。
+- 拼音输入由 WowType v0.7.16 Rust 引擎配合完整雾凇词库、补充字表和词级语言模型，提供整句候选、纠错、模糊音和本地学习；注音输入保留原有实现。
 - 拼音预装《诗经》305 篇正文，按分句和带标点的整句收录，每条至少四个汉字。输入全拼即可选中原句，例如 `guanguanjujiuzaihezhizhou` →「关关雎鸠，在河之洲。」。常用软件名支持原名拼写或中文全拼，例如 `chatgpt` → ChatGPT，`claudecode` → Claude Code，`tongyiqianwen` → 通义千问。
 - 在拼音布局上，从 `x` 向左上滑输入 `「`，向右下滑输入 `」`；点按仍输入 `x`。
 - 拼音和注音布局在分体键盘上也保留候选栏。退格优先编辑当前拼音，拼音清空后可继续删除已上屏的文字。
+- 英文软键盘直接输入字母和标点，候选栏隐藏。
 - 拼音软键盘上的 Shift 和 Caps Lock 能在输入串中保留大写，仍可正常选中文候选。按回车即可按原样上屏字母。
 - 内置中文词库；不同词库的数据来源说明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 - 剪贴板默认持久保存最近 70 条文本。软键盘打开时自动轮询远端更新，密码框和实体键盘模式下暂停自动轮询。剪贴板面板支持通过 SyncClipboard 手动上传、下载和预览文本、图片及文件。重复下载时会复用已保存的文件，写入系统剪贴板失败时会显示提示。
@@ -54,7 +55,7 @@
 
 ### 实体键盘模式
 
-连接 USB 或蓝牙键盘后，可在普通文本框中使用悬浮候选栏输入拼音。在 UKB 设置的「连接实体键盘时（含 scrcpy UHID）」中，默认选项为「实体键盘模式（悬浮拼音候选栏）」。候选栏悬浮在应用上方，应用输入框保持原位；当应用提供光标位置时，候选栏会避开底部的光标。原有的「隐藏所有」和「显示所有」可继续选择。
+连接 USB 或蓝牙键盘后，可在普通文本框中使用悬浮候选栏输入拼音。在 UKB 设置的「连接实体键盘时（含 scrcpy UHID）」中，默认选项为「实体键盘模式（悬浮拼音候选栏）」。候选栏悬浮在应用上方，应用输入框保持原位；候选栏宽度随候选文字变化。应用提供光标位置时，候选栏显示在光标下方，空间不足时移到上方。原有的「隐藏所有」和「显示所有」可继续选择。
 
 中文模式空闲时，右下角显示半透明的「中」标志，点按会传给下方应用。有待确认的拼音时，标志让位给候选栏。英文模式下两者都隐藏，单按 Shift 可切回中文。
 
@@ -98,7 +99,7 @@ env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
 
 在拼音布局开始新的输入串时使用以下前缀：
 
-- **I 上下文联想**：先输入并确认本句的前半段，在拼音空闲时按 `i`。软键盘和实体键盘都会用本地词级语言模型根据光标前的本句文字给出续词候选。点按候选、按候选数字或空格，将续词插到光标处。按退格、Esc 或 Enter 关闭联想，继续打拼音也会退出联想。句首或模型找不到续词时，候选栏不会列出联想词。
+- **I 上下文联想**：先输入并确认本句的前半段，在拼音空闲时按 `i`。软键盘和实体键盘都会优先按光标前的本句文字匹配词库中的长短语和《诗经》整句，只补上余下的部分，再列出本地语言模型的续词。点按候选、按候选数字或空格，将续词插到光标处。按 Enter 直接上屏字母 `i`，按退格或 Esc 关闭联想，继续打拼音也会退出联想。在句首按 `i` 时，回车仍可直接上屏字母。
 - **智能补逗号**：在可补逗号的位置，按 `i` 后选择逗号候选即可插入。段落中的逗号样式由光标两侧的同一段文字决定。已有逗号且全是半角时，中英文都补半角 `,`。如果段落含有全角逗号、尚无逗号，或应用提供的文字不足以判断，则补全角 `，`。
 - **U 拆字查字**：输入部件的拼音，如 `umumu` 可选“林”、`uriyue` 可选“明”、`uhuohuohuo` 可选“焱”。支持未输完时的补全和隔音符；部件同音时可能有多个字，完整匹配优先。此模式不包含笔画编码。
 - **V 计算与数字转换**：`v1+2*3` 得到 `7`，`v123.45` 提供“壹佰贰拾叁元肆角伍分”、中文数字和原数字。支持括号、负号、小数及 `+ - * / % ^`（乘除也可用 `× ÷`）。未完成或无效的算式保留为原式，不产生伪造结果。
@@ -127,15 +128,16 @@ This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboa
 
 Get the release or debug APK from [GitHub Releases](https://github.com/limnop/ukb-chinese-input/releases/latest). The keyboard supports Android 5.0 and later. Use the release APK for daily typing. The debug APK has a separate Android application ID and can be installed alongside it. Open the app to enable and select the keyboard, then add a Pinyin or Zhuyin layout in settings.
 
-[Read the 2.5.2 release notes](doc/releases/v2.5.2.md) · [2.5.1 release notes](doc/releases/v2.5.1.md)
+[Read the 2.6.0 release notes](doc/releases/v2.6.0.md) · [2.5.2 release notes](doc/releases/v2.5.2.md)
 
 ### Features in this fork
 
 - Browse themes by category under Settings → Style → Theme. The three added themes are Phosphor Terminal, Graphite Minimal, and Frosted Acrylic. The acrylic theme uses translucent layers. [See the theme screenshots](doc/keyboard-themes.png).
-- WowType v0.6.0 Rust pinyin decoding with the full rime-ice lexicon, supplementary characters and word language model, offering sentence candidates, typo correction, fuzzy pinyin, and local learning. Zhuyin retains its existing implementation.
+- WowType v0.7.16 Rust pinyin decoding with the full rime-ice lexicon, supplementary characters and word language model, offering sentence candidates, typo correction, fuzzy pinyin, and local learning. Zhuyin retains its existing implementation.
 - Pinyin includes the complete text of the 305 Shijing poems in entries of at least four Han characters. Type the full pinyin to select a clause or punctuated sentence. Bundled software names also match their full spelling or Chinese pinyin, such as `chatgpt` for ChatGPT and `claudecode` for Claude Code.
 - On the pinyin layout, swipe up-left from `x` for `「` and down-right for `」`. Tap the key for `x`.
 - Split layouts keep the candidate bar for pinyin and Zhuyin. Backspace edits the pinyin composition before deleting committed text.
+- The English on-screen keyboard enters letters and punctuation directly and hides the candidate bar.
 - Shift and Caps Lock preserve uppercase letters in the on-screen pinyin composition while keeping Chinese candidates available. Press Enter to commit the letters as typed.
 - A bundled Chinese word dictionary. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the separate dictionary sources.
 - Clipboard history keeps the latest 70 text entries by default. The on-screen keyboard polls the configured SyncClipboard server while open. Polling pauses in password fields and physical keyboard mode. The clipboard panel supports manual uploads, downloads, and previews of text, images, and files. It reuses files that are already saved and reports failures to write to the system clipboard.
@@ -164,7 +166,7 @@ Text password fields open with English QWERTY. The top row contains ten dedicate
 
 USB and Bluetooth keyboards can compose pinyin in text fields using a floating candidate bar. In UKB settings, **Typing → Physical keyboard behavior (including scrcpy UHID)** defaults to **Physical keyboard mode (floating pinyin candidates)**. **Hide everything** and **Show everything** are also available.
 
-The bar floats over the editor without resizing it. When the editor reports a caret position, the bar moves above a caret it would otherwise cover. In Chinese mode, the translucent `中` badge in the bottom-right corner lets taps pass through to the app. The candidate bar replaces it while composing. English mode hides the badge and bar.
+The bar floats over the editor without resizing it. The bar fits the current candidates. When the editor reports a caret position, the bar appears below it and flips above when space is tight. In Chinese mode, the translucent `中` badge in the bottom-right corner lets taps pass through to the app. The candidate bar replaces it while composing. English mode hides the badge and bar.
 
 | Key or action | Behavior |
 | --- | --- |
@@ -198,7 +200,7 @@ Append `--shortcut-mod=lsuper` to pass Left Alt + C / V through to UKB. By defau
 
 ### I / U / V modes
 
-After committing part of a sentence, press `i` with no active pinyin composition. The on-device word language model uses the current sentence before the caret to suggest what could come next. On the on-screen or physical keyboard, tap a candidate, press its number, or press Space to insert the continuation at the caret. Backspace, Esc, and Enter dismiss the suggestions. Typing pinyin also exits prediction mode. No continuations appear at the start of a sentence or when the model finds no match.
+After committing part of a sentence, press `i` with no active pinyin composition. The keyboard first offers the remaining text of matching dictionary phrases and Shijing sentences, followed by next-word suggestions from the on-device language model. On the on-screen or physical keyboard, tap a candidate, press its number, or press Space to insert the continuation at the caret. Enter commits the literal letter `i`. Backspace and Esc dismiss the suggestions. Typing pinyin also exits prediction mode. At the start of a sentence, you can still press Enter to commit the letter.
 
 When a comma can be inserted at the caret, press `i` and select the comma candidate. The keyboard checks the current paragraph on both sides of the caret. If it contains at least one comma and all its commas are half-width, the candidate is `,` in both Chinese and English text. Use `，` by default when the paragraph contains a full-width comma, has no commas, or the app supplies too little text to determine the style.
 

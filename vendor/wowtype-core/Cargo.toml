@@ -1,13 +1,13 @@
 [package]
 name = "wowtype-core-android"
-version = "0.6.0"
+version = "0.7.16"
 edition = "2021"
 rust-version = "1.70"
 license = "MIT OR Apache-2.0"
 
 [lib]
 name = "wowtype_core"
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 anyhow = "1.0"
@@ -17,3 +17,9 @@ serde_json = "1"
 [features]
 default = []
 voice = []
+sync = []
+
+[[bin]]
+name = "sync"
+path = "src/bin/sync.rs"
+required-features = ["sync"]

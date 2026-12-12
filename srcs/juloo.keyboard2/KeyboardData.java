@@ -30,6 +30,11 @@ public final class KeyboardData
   {
     return "pinyin".equals(script) || "zhuyin".equals(script);
   }
+
+  static boolean is_latin_input(String script)
+  {
+    return script == null || "latin".equals(script);
+  }
   /** Might be different from [script]. Might be null. */
   public final String numpad_script;
   /** The [name] attribute. Might be null.  */

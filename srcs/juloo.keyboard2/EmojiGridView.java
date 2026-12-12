@@ -35,6 +35,9 @@ public class EmojiGridView extends GridView
   private final Map<Emoji, Integer> _lastUsed = new HashMap<>();
   private final Paint _physicalHighlight = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Drawable _paneBackground;
+  private final int _defaultCellSize;
+  private final int _autoColumnWidth;
+  private int _fixedColumns;
   private Emoji.Group _group;
   private Emoji.Group _unicodeGroup;
   private NativeEmoji _platform;
@@ -47,6 +50,8 @@ public class EmojiGridView extends GridView
   {
     super(context, attrs);
     _paneBackground = getBackground();
+    _defaultCellSize = getResources().getDimensionPixelSize(R.dimen.emoji_cell_size);
+    _autoColumnWidth = getRequestedColumnWidth();
     Emoji.init(context.getResources());
     TypedValue color = new TypedValue();
     _physicalHighlight.setColor(context.getTheme().resolveAttribute(
@@ -96,6 +101,17 @@ public class EmojiGridView extends GridView
       return;
     _platform = platform;
     setEmojiGroup(_platform == null ? _unicodeGroup : Emoji.Group.NATIVE);
+  }
+
+  void setColumns(int columns)
+  {
+    if (_fixedColumns == columns)
+      return;
+    _fixedColumns = columns;
+    setColumnWidth(columns == 0 ? _autoColumnWidth : 0);
+    setNumColumns(columns == 0 ? AUTO_FIT : columns);
+    // GridView can reuse its visible children without rebinding after a layout request.
+    invalidateViews();
   }
 
   void open(NativeEmoji platform)
@@ -270,20 +286,26 @@ public class EmojiGridView extends GridView
     private final Paint _markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path _marker = new Path();
     private final float _density;
+    private final float _defaultTextSize;
+    private float _cellScale = 1;
     private boolean _hasVariants;
 
     EmojiView(Context context)
     {
       super(context, null, 0, R.style.emojiGridButton);
       _density = getResources().getDisplayMetrics().density;
-      setLayoutParams(new AbsListView.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT, Math.round(44 * _density)));
+      _defaultTextSize = getTextSize();
       _markerPaint.setColor(getCurrentTextColor());
       _markerPaint.setAlpha(155);
     }
 
-    void setEmoji(Emoji emoji, boolean hasVariants)
+    void setEmoji(Emoji emoji, boolean hasVariants, int cellHeight, float cellScale)
     {
+      _cellScale = cellScale;
+      ViewGroup.LayoutParams params = getLayoutParams();
+      if (params == null || params.height != cellHeight)
+        setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellHeight));
+      setTextSize(TypedValue.COMPLEX_UNIT_PX, _defaultTextSize * _cellScale);
       CharSequence text = emoji.name;
       if (emoji.isNative())
       {
@@ -291,10 +313,10 @@ public class EmojiGridView extends GridView
         if (image != null)
         {
           BitmapDrawable drawable = new BitmapDrawable(getResources(), image);
-          int size = Math.round(30 * _density);
+          int size = Math.max(1, Math.round(30 * _density * _cellScale));
           int longest = Math.max(image.getWidth(), image.getHeight());
-          drawable.setBounds(0, 0, image.getWidth() * size / longest,
-              image.getHeight() * size / longest);
+          drawable.setBounds(0, 0, Math.max(1, image.getWidth() * size / longest),
+              Math.max(1, image.getHeight() * size / longest));
           SpannableString preview = new SpannableString("\uFFFC");
           preview.setSpan(new ImageSpan(drawable), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
           text = preview;
@@ -311,9 +333,9 @@ public class EmojiGridView extends GridView
     protected void onSizeChanged(int w, int h, int oldw, int oldh)
     {
       super.onSizeChanged(w, h, oldw, oldh);
-      float right = w - 5 * _density;
-      float bottom = h - 5 * _density;
-      float size = 5 * _density;
+      float size = 5 * _density * _cellScale;
+      float right = w - size;
+      float bottom = h - size;
       _marker.reset();
       _marker.moveTo(right - size, bottom);
       _marker.lineTo(right, bottom - size);
@@ -359,7 +381,10 @@ public class EmojiGridView extends GridView
           ? new EmojiView(parent.getContext()) : (EmojiView)convertView;
       Emoji emoji = getItem(position);
       boolean hasVariants = !_showingVariants && emoji.variants.size() > 1;
-      view.setEmoji(emoji, hasVariants);
+      // Cap large cells at the panel height so each row can be shown in full.
+      int cellHeight = _fixedColumns == 0 ? _defaultCellSize
+          : Math.max(1, Math.min(getColumnWidth(), getLayoutParams().height));
+      view.setEmoji(emoji, hasVariants, cellHeight, (float)cellHeight / _defaultCellSize);
       // Let the cell handle taps directly. GridView ignores a first tap when its
       // adapter has changed and layout is still pending.
       view.setOnClickListener(v -> {

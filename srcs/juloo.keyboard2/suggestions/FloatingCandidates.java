@@ -18,6 +18,7 @@ public final class FloatingCandidates extends FrameLayout
 {
   private final View _card;
   private final View _composing;
+  private final CandidatesView _candidates;
   private final TextView _badge;
   private View _popup;
   private final Drawable _card_background;
@@ -30,13 +31,14 @@ public final class FloatingCandidates extends FrameLayout
   {
     super(card.getContext());
     _card = card;
+    _candidates = card.findViewById(R.id.candidates_view);
     _composing = card.findViewById(R.id.candidates_composing);
     _card_background = card.getBackground();
     _composing_background = _composing.getBackground();
     _gap = dp(8);
-    LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT,
-        LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-    params.setMargins(_gap, 0, _gap, _gap);
+    LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT,
+        LayoutParams.WRAP_CONTENT);
+    params.setMargins(_gap, _gap, _gap, _gap);
     addView(card, params);
     card.setBackgroundResource(R.drawable.floating_candidates_background);
     _composing.setBackground(null);
@@ -65,8 +67,6 @@ public final class FloatingCandidates extends FrameLayout
       }
       return insets;
     });
-    addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
-        post(this::place_card));
   }
 
   public void set_opacity(int opacity)
@@ -81,7 +81,6 @@ public final class FloatingCandidates extends FrameLayout
     // Keep the row measured while idle so a digit can select immediately.
     _card.setVisibility(show_card ? View.VISIBLE : View.INVISIBLE);
     _badge.setVisibility(chinese && !composing && _popup == null ? View.VISIBLE : View.GONE);
-    place_card();
   }
 
   public void set_popup(View popup)
@@ -116,40 +115,53 @@ public final class FloatingCandidates extends FrameLayout
     super.onMeasure(widthSpec, heightSpec);
   }
 
+  @Override
+  protected void measureChildWithMargins(View child, int widthSpec, int widthUsed,
+      int heightSpec, int heightUsed)
+  {
+    if (child == _card)
+    {
+      int available = Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingLeft()
+          - getPaddingRight() - 2 * _gap - widthUsed);
+      int limit = Math.min(dp(400), available);
+      _candidates.set_compact_width_limit(limit);
+      widthUsed += available - limit;
+    }
+    super.measureChildWithMargins(child, widthSpec, widthUsed, heightSpec, heightUsed);
+  }
+
   public void set_cursor_anchor(CursorAnchorInfo info)
   {
     float x = info.getInsertionMarkerHorizontal();
     _caret.set(x, info.getInsertionMarkerTop(), x + 1, info.getInsertionMarkerBottom());
     info.getMatrix().mapRect(_caret);
-    place_card();
+    if ((info.getInsertionMarkerFlags() & CursorAnchorInfo.FLAG_HAS_INVISIBLE_REGION) != 0
+        && (info.getInsertionMarkerFlags() & CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION) == 0)
+      _caret.setEmpty();
+    requestLayout();
   }
 
-  /** Keep the usual bottom position unless the editor caret would be under
-      the card. Compute from the resting position so layout cannot oscillate. */
-  private void place_card()
+  @Override
+  protected void onLayout(boolean changed, int l, int t, int r, int b)
   {
-    int height = _card.getHeight();
-    if (_card.getVisibility() != View.VISIBLE || height == 0 || !isAttachedToWindow())
-      return;
-    getLocationOnScreen(_location);
-    int resting_bottom = _location[1] + getHeight() - getPaddingBottom() - _gap;
-    int resting_top = resting_bottom - height;
-    int lift = 0;
-    if (_caret.top < _caret.bottom && _caret.bottom + _gap > resting_top
-        && _caret.top - _gap < resting_bottom)
+    super.onLayout(changed, l, t, r, b);
+    int width = _card.getMeasuredWidth(), height = _card.getMeasuredHeight();
+    int left = getPaddingLeft() + _gap;
+    int top = getPaddingTop() + _gap;
+    int maxLeft = getWidth() - getPaddingRight() - _gap - width;
+    int maxTop = getHeight() - getPaddingBottom() - _gap - height;
+    int x = left, y = maxTop;
+    if (_caret.left < _caret.right && _caret.top < _caret.bottom)
     {
-      int above = (int)Math.floor(_caret.top) - _gap;
-      View root = getRootView();
-      root.getLocationOnScreen(_location);
-      if (above - height >= _location[1] + _gap)
-        lift = resting_bottom - above;
+      getLocationOnScreen(_location);
+      x = Math.round(_caret.left) - _location[0];
+      y = Math.round(_caret.bottom) - _location[1] + _gap;
+      if (y > maxTop)
+        y = Math.round(_caret.top) - _location[1] - _gap - height;
     }
-    LayoutParams params = (LayoutParams)_card.getLayoutParams();
-    if (params.bottomMargin != _gap + lift)
-    {
-      params.bottomMargin = _gap + lift;
-      _card.setLayoutParams(params);
-    }
+    x = Math.max(left, Math.min(x, maxLeft));
+    y = Math.max(top, Math.min(y, maxTop));
+    _card.layout(x, y, x + width, y + height);
   }
 
   public void set_touchable_region(Region region)

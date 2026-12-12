@@ -260,6 +260,20 @@ public final class Pointers implements Handler.Callback
     return null;
   }
 
+  /** A short sideways drift while tapping space must leave the space active.
+      Cursor sliders send their first step as soon as the gesture starts. */
+  static boolean can_start_swipe(KeyValue center, KeyValue side, float dx,
+      float swipe_dist, float slide_step)
+  {
+    if (center == null || center.getKind() != KeyValue.Kind.Editing
+        || center.getEditing() != KeyValue.Editing.SPACE_BAR
+        || side == null || side.getKind() != KeyValue.Kind.Slider)
+      return true;
+    KeyValue.Slider slider = side.getSlider();
+    return (slider != KeyValue.Slider.Cursor_left && slider != KeyValue.Slider.Cursor_right)
+        || Math.abs(dx) >= swipe_dist + slide_step;
+  }
+
   public void onTouchMove(float x, float y, int pointerId)
   {
     Pointer ptr = getPtr(pointerId);
@@ -300,8 +314,11 @@ public final class Pointers implements Handler.Callback
       if (ptr.gesture == null)
       { // Gesture starts
 
-        ptr.gesture = new Gesture(direction);
         KeyValue new_value = getNearestKeyAtDirection(ptr, direction);
+        if (!can_start_swipe(ptr.key.keys[0], new_value, dx,
+              _config.swipe_dist_px, _config.slide_step_px))
+          return;
+        ptr.gesture = new Gesture(direction);
         if (new_value != null)
         { // Pointer is swiping into a side key.
 

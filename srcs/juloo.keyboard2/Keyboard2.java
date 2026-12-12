@@ -264,7 +264,7 @@ public class Keyboard2 extends InputMethodService
   {
     _dictionaries.set_selected(_config, dict_name);
     refresh_current_dictionary();
-    refresh_candidates_view(input_script(current_layout_unmodified().script));
+    refresh_candidates_view(input_script(current_layout().script));
   }
 
   private void refresh_candidates_view(String script)
@@ -297,6 +297,9 @@ public class Keyboard2 extends InputMethodService
       _clipboard_pane = null;
       setInputView(_keyboard_container_view);
     }
+    if (_emojiPane != null)
+      emojiGrid().setColumns(_physical_emoji_open
+          ? _config.emoji_columns_physical : _config.emoji_columns_virtual);
     // Set keyboard background opacity
     if (_floating_candidates != null)
       _floating_candidates.set_opacity(_config.keyboardOpacity);
@@ -524,7 +527,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onUpdateCursorAnchorInfo(CursorAnchorInfo info)
   {
-    if (_floating_candidates != null && isInputViewShown())
+    if (_floating_candidates != null && info != null)
       _floating_candidates.set_cursor_anchor(info);
   }
 
@@ -549,16 +552,16 @@ public class Keyboard2 extends InputMethodService
     }
     updateLayoutHeightOf(window, ViewGroup.LayoutParams.MATCH_PARENT);
     final View inputArea = window.findViewById(android.R.id.inputArea);
-    boolean floatingPopup = _physical_emoji_open && _floating_candidates != null;
-    int popupHeight = floatingPopup
+    boolean floating = _floating_candidates != null;
+    int inputHeight = floating
         ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
-    updateLayoutHeightOf(inputArea, popupHeight);
+    updateLayoutHeightOf(inputArea, inputHeight);
     if (_floating_candidates != null)
-      updateLayoutHeightOf(_floating_candidates, popupHeight);
+      updateLayoutHeightOf(_floating_candidates, inputHeight);
 
     updateLayoutHeightOf(
             (View) inputArea.getParent(),
-            isFullscreenMode() || floatingPopup
+            isFullscreenMode() || floating
                     ? ViewGroup.LayoutParams.MATCH_PARENT
                     : ViewGroup.LayoutParams.WRAP_CONTENT);
     updateLayoutGravityOf((View) inputArea.getParent(), Gravity.BOTTOM);
@@ -733,6 +736,7 @@ public class Keyboard2 extends InputMethodService
     ViewGroup pane = emojiPane();
     pane.findViewById(R.id.emoji_bottom_row).setVisibility(View.GONE);
     EmojiGridView grid = emojiGrid();
+    grid.setColumns(_config.emoji_columns_physical);
     grid.open(nativeEmojiPlatform());
     grid.setPhysicalPicker(this::close_physical_emoji);
     if (_floating_candidates != null)
@@ -996,8 +1000,12 @@ public class Keyboard2 extends InputMethodService
           break;
 
         case SWITCH_EMOJI:
+          emojiGrid().setColumns(_config.emoji_columns_virtual);
           emojiGrid().open(nativeEmojiPlatform());
+          int keyboardHeight = _keyboard_container_view.getHeight();
           setInputView(_emojiPane);
+          if (keyboardHeight > 0)
+            updateLayoutHeightOf(_emojiPane, keyboardHeight);
           break;
 
         case SWITCH_CLIPBOARD:

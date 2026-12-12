@@ -44,6 +44,9 @@
     <string name="pref_space_bar_auto_complete_summary">以空白鍵填入最好的建議字詞</string>
     <string name="pref_category_typing">輸入</string>
     <string name="pref_physical_keyboard_behavior">連接實體鍵盤時（含 scrcpy UHID）</string>
+    <string name="pref_emoji_columns_virtual">虛擬鍵盤模式下的表情符號欄數</string>
+    <string name="pref_emoji_columns_physical">實體鍵盤模式下的表情符號欄數</string>
+    <string name="pref_emoji_columns_auto">自動</string>
     <string name="pref_physical_keyboard_behavior_compose">實體鍵盤模式（浮動拼音候選列）</string>
     <string name="pref_physical_keyboard_behavior_hide">隱藏全部</string>
     <string name="pref_physical_keyboard_behavior_show">顯示全部</string>
