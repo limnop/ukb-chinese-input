@@ -8,7 +8,7 @@
 
 从 [GitHub 发行版](https://github.com/limnop/ukb-chinese-input/releases/latest) 下载 APK，支持 Android 5.0 及以上系统。
 
-[查看 2.6.0 更新说明](doc/releases/v2.6.0.md) · [2.5.2 更新说明](doc/releases/v2.5.2.md)
+[查看 2.7.0 更新说明](doc/releases/v2.7.0.md) · [2.6.0 更新说明](doc/releases/v2.6.0.md)
 
 | 安装包 | 用途 | Android 包名 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@
 
 ### Emoji 面板
 
-默认布局下，从底行 `Fn` 键向左下角的笑脸滑动打开面板。面板覆盖 Unicode Emoji 18.0 的 3,972 个标准条目。主栏显示常用、笑脸、手势、自然和食物，人物、旅行、活动、物品、符号和旗帜可从「更多」打开。
+默认布局下，从底行 `Fn` 键向左下角的笑脸滑动打开面板。面板沿用进入前的中文或英文键盘高度。软键盘与实体键盘的表情列数可分别设置。面板覆盖 Unicode Emoji 18.0 的 3,972 个标准条目。主栏显示常用、笑脸、手势、自然和食物，人物、旅行、活动、物品、符号和旗帜可从「更多」打开。
 
 - 点按直接输入经典款。带角标的表情支持长按，随后点选肤色、性别、方向等变体。点「返回表情分类」可取消。
 - 270 面旗帜各有独立的格子。选过的具体变体也可以在「常用」找到。
@@ -110,7 +110,7 @@ env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
 
 拼音已完全切换到 [WowType](https://github.com/Gloridust/WowType)，不再回退到旧 Java 拼音引擎。当前随包数据约含 93 万条词条/读音记录，每次最多返回 1000 个候选，支持扩展区汉字。拼音纠错默认开启，模糊音默认关闭，可在设置中调整。启动时会校验词库与模型，发现数据损坏时从 APK 恢复。覆盖安装和修复数据均保留本地学习历史。
 
-2.4.0 的模拟器验证覆盖实体键盘的复制、粘贴、角引号和悬浮表情选择，以及远端文本下载和本地剪贴板回退。此前还验证了通用 Emoji 字形和变体、四个平台在测试输入框中的原生表情分类和短码提交，以及文本密码键盘。拼音的候选、整句、纠错、部分选词、退格、数据更新及精确匹配的验证结果见[移植与验证报告](doc/WOWTYPE_PORTING_REPORT.md)。载入完整拼音数据后，进程在 x86_64 模拟器中的 PSS 约为 458 MiB。整体输入质量仍待与上游做系统对比，内存、首次加载和分段组词学习仍有优化空间。
+2.7.0 已验证候选栏随文字伸缩、跟随光标及在屏幕底部翻到光标上方，以及中英文布局切换 Emoji 时的高度。2.4.0 的模拟器验证覆盖实体键盘的复制、粘贴、角引号和悬浮表情选择，以及远端文本下载和本地剪贴板回退。此前还验证了通用 Emoji 字形和变体、四个平台在测试输入框中的原生表情分类和短码提交，以及文本密码键盘。拼音的候选、整句、纠错、部分选词、退格、数据更新及精确匹配的验证结果见[移植与验证报告](doc/WOWTYPE_PORTING_REPORT.md)。载入完整拼音数据后，进程在 x86_64 模拟器中的 PSS 约为 458 MiB。整体输入质量仍待与上游做系统对比，内存、首次加载和分段组词学习仍有优化空间。
 
 构建需要 Android SDK/NDK、Java、Python 3 和 Rust stable（rustup）。首次构建会下载固定版本的雾凇词库和语言模型，并校验模型 SHA-256；后续复用本地缓存。运行 `./gradlew assembleRelease` 构建发行版，签名配置及测试步骤见 [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine)。
 
@@ -128,7 +128,7 @@ This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboa
 
 Get the release or debug APK from [GitHub Releases](https://github.com/limnop/ukb-chinese-input/releases/latest). The keyboard supports Android 5.0 and later. Use the release APK for daily typing. The debug APK has a separate Android application ID and can be installed alongside it. Open the app to enable and select the keyboard, then add a Pinyin or Zhuyin layout in settings.
 
-[Read the 2.6.0 release notes](doc/releases/v2.6.0.md) · [2.5.2 release notes](doc/releases/v2.5.2.md)
+[Read the 2.7.0 release notes](doc/releases/v2.7.0.md) · [2.6.0 release notes](doc/releases/v2.6.0.md)
 
 ### Features in this fork
 
@@ -145,7 +145,7 @@ Get the release or debug APK from [GitHub Releases](https://github.com/limnop/uk
 
 ### Emoji panel
 
-On the default layout, swipe down-left from `Fn` toward the smiley face. The panel includes all 3,972 standard Unicode Emoji 18.0 entries. The main bar shows frequently used emoji, smileys, gestures, nature and food. Open **More** for people, travel, activities, objects, symbols and flags. Tap to enter the default form. Hold a marked emoji to choose a skin tone, gender, direction, or other available variant. The panel and standalone emoji candidates use the bundled Noto Color Emoji font.
+On the default layout, swipe down-left from `Fn` toward the smiley face. The panel keeps the height of the Chinese or English keyboard you opened it from. You can set the emoji column count separately for on-screen and physical keyboards. The panel includes all 3,972 standard Unicode Emoji 18.0 entries. The main bar shows frequently used emoji, smileys, gestures, nature and food. Open **More** for people, travel, activities, objects, symbols and flags. Tap to enter the default form. Hold a marked emoji to choose a skin tone, gender, direction, or other available variant. The panel and standalone emoji candidates use the bundled Noto Color Emoji font.
 
 In supported apps, the panel opens to the app's native emoji category. The main bar still lets you switch to standard Unicode emoji. The keyboard bundles 940 static previews for offline use.
 
@@ -220,7 +220,7 @@ Neither mode trains the pinyin dictionary. The `v` in ordinary pinyin such as
 
 Pinyin now uses [WowType](https://github.com/Gloridust/WowType) exclusively, with no fallback to the former Java decoder. Bundled data contains approximately 930,000 word/reading entries, with up to 1,000 candidates per query and support for supplementary Han characters. Typo correction defaults to on and fuzzy pinyin to off; both are configurable. Startup verifies the extracted dictionary and model, restores damaged files from the APK, and preserves local learning history.
 
-Emulator checks for 2.4.0 cover physical-keyboard copy, paste, corner quotes, and the floating emoji picker, including remote text downloads and local clipboard fallback. Earlier checks covered Unicode emoji rendering and variants, native emoji categories and code insertion in test editors for all four apps, and the text password keyboard. The [porting and validation report](doc/WOWTYPE_PORTING_REPORT.md) covers pinyin candidates, sentences, typo correction, partial selection, backspace, data upgrades and exact matches. With the full pinyin data loaded, process PSS was about 458 MiB on the x86_64 emulator. A systematic comparison with upstream is pending. Memory use, initial loading and learning phrases across partial selections still need work.
+Emulator checks for 2.7.0 covered content-based candidate widths, placement below and above the caret, and emoji panel height in Chinese and English layouts. Checks for 2.4.0 covered physical-keyboard copy, paste, corner quotes, and the floating emoji picker, including remote text downloads and local clipboard fallback. Earlier checks covered Unicode emoji rendering and variants, native emoji categories and code insertion in test editors for all four apps, and the text password keyboard. The [porting and validation report](doc/WOWTYPE_PORTING_REPORT.md) covers pinyin candidates, sentences, typo correction, partial selection, backspace, data upgrades and exact matches. With the full pinyin data loaded, process PSS was about 458 MiB on the x86_64 emulator. A systematic comparison with upstream is pending. Memory use, initial loading and learning phrases across partial selections still need work.
 
 Builds require the Android SDK/NDK, Java, Python 3 and stable Rust via rustup. The first build downloads pinned dictionary/model inputs and verifies the model SHA-256; later builds reuse the local cache. Run `./gradlew assembleRelease` for a release build. See [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine) for signing and test instructions.
 

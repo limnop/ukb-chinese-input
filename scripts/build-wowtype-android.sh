@@ -28,6 +28,15 @@ targets=(aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64
 rustup target add --toolchain stable "${targets[@]}"
 export CARGO_TARGET_DIR="$project_root/build/wowtype-rust"
 
+# Rust panic locations are retained in the shared library. Give local sources
+# and Cargo dependencies stable path prefixes in distributable builds.
+rust_flags="${RUSTFLAGS:-}"
+encoded_flags="${CARGO_ENCODED_RUSTFLAGS:-${rust_flags// /$'\x1f'}}"
+for mapping in "$project_root=." "${CARGO_HOME:-$HOME/.cargo}=/cargo"; do
+  encoded_flags="${encoded_flags:+$encoded_flags$'\x1f'}--remap-path-prefix=$mapping"
+done
+export CARGO_ENCODED_RUSTFLAGS="$encoded_flags"
+
 for target in "${targets[@]}"; do
   case "$target" in
     aarch64-linux-android) linker="$toolchain/aarch64-linux-android21-clang" ;;
