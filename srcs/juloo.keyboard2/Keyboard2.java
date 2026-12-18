@@ -42,7 +42,6 @@ import juloo.keyboard2.staged.Composer;
 public class Keyboard2 extends InputMethodService
   implements SharedPreferences.OnSharedPreferenceChangeListener
 {
-  private static final long CLIPBOARD_POLL_INTERVAL_MS = 10000;
   /** The view containing the keyboard and candidates view. */
   private ViewGroup _keyboard_container_view;
   private Keyboard2View _keyboard_layout_view;
@@ -59,12 +58,8 @@ public class Keyboard2 extends InputMethodService
   private ViewGroup _emojiPane = null;
   private ViewGroup _clipboard_pane = null;
   private Handler _handler;
-  private Runnable _clipboardPollTask;
-  private boolean _clipboardPollInFlight = false;
-  private int _clipboardPollGeneration = 0;
   private boolean _physical_chinese = true;
   private boolean _physical_emoji_open;
-  private int _input_generation;
   private String _physical_v_composition;
   private int _physical_v_cursor;
   private long _physical_v_key;
@@ -196,8 +191,6 @@ public class Keyboard2 extends InputMethodService
 
   @Override
   public void onDestroy() {
-    _input_generation++;
-    stopClipboardPolling();
     close_physical_emoji();
     super.onDestroy();
 
@@ -332,7 +325,7 @@ public class Keyboard2 extends InputMethodService
   public void onStartInput(EditorInfo info, boolean restarting)
   {
     super.onStartInput(info, restarting);
-    _input_generation++;
+    DirectBootAwarePreferences.remove_obsolete_settings(this);
     _physical_v_composition = null;
     _physical_shift_down = null;
     close_physical_emoji();
@@ -362,14 +355,11 @@ public class Keyboard2 extends InputMethodService
     if (physical_input_active() && _floating_candidates != null)
       track_floating_caret(true);
     Logs.debug_startup_input_view(info, _config);
-    if (!physical_mode_selected())
-      startClipboardPolling();
   }
 
   @Override
   public void onFinishInput()
   {
-    _input_generation++;
     _physical_v_composition = null;
     _physical_shift_down = null;
     close_physical_emoji();
@@ -380,6 +370,16 @@ public class Keyboard2 extends InputMethodService
     if (_floating_candidates != null)
       _floating_candidates.set_state(false, false);
     super.onFinishInput();
+  }
+
+  /** Show a full-screen pane (emoji, clipboard) at the current keyboard height so
+      switching pages does not resize the input window. */
+  private void setPaneInputView(ViewGroup pane)
+  {
+    int keyboardHeight = _keyboard_container_view.getHeight();
+    setInputView(pane);
+    if (keyboardHeight > 0)
+      updateLayoutHeightOf(pane, keyboardHeight);
   }
 
   private ViewGroup emojiPane()
@@ -401,64 +401,6 @@ public class Keyboard2 extends InputMethodService
         || _config.editor_config.numeric_layout)
       return null;
     return NativeEmoji.forPackage(editor.packageName);
-  }
-
-  private void startClipboardPolling()
-  {
-    stopClipboardPolling();
-    if (_config.editor_config.password_editor)
-      return;
-    try
-    {
-      if (!new ClipboardSyncClient.Account(this).configured())
-        return;
-    }
-    catch (Exception _e) { return; }
-
-    final int generation = _clipboardPollGeneration;
-    _clipboardPollTask = new Runnable()
-    {
-      @Override public void run()
-      {
-        if (generation != _clipboardPollGeneration
-            || _clipboardPollTask == null)
-          return;
-        if (_clipboardPollInFlight)
-        {
-          _handler.postDelayed(this, CLIPBOARD_POLL_INTERVAL_MS);
-          return;
-        }
-        _clipboardPollInFlight = true;
-        ClipboardSyncClient.pull(Keyboard2.this,
-            new ClipboardSyncClient.Callback()
-            {
-              @Override public void complete(ClipboardSyncClient.Result result)
-              {
-                _clipboardPollInFlight = false;
-                if (generation != _clipboardPollGeneration)
-                  return;
-                if (!result.duplicate && result.file != null)
-                  ClipboardHistoryService.set_current_clip_uri(
-                      Keyboard2.this, result.file.uri, result.file.name);
-                else if (!result.duplicate && result.text != null)
-                  ClipboardHistoryService.set_current_clip_text(
-                      Keyboard2.this, result.text);
-                if (_clipboardPollTask != null)
-                  _handler.postDelayed(_clipboardPollTask,
-                      CLIPBOARD_POLL_INTERVAL_MS);
-              }
-            });
-      }
-    };
-    _handler.post(_clipboardPollTask);
-  }
-
-  private void stopClipboardPolling()
-  {
-    _clipboardPollGeneration++;
-    if (_clipboardPollTask != null)
-      _handler.removeCallbacks(_clipboardPollTask);
-    _clipboardPollTask = null;
   }
 
   @Override
@@ -621,7 +563,6 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onFinishInputView(boolean finishingInput)
   {
-    stopClipboardPolling();
     close_physical_emoji();
     if (_floating_candidates != null)
       track_floating_caret(false);
@@ -812,44 +753,23 @@ public class Keyboard2 extends InputMethodService
     }
   }
 
-  private void physical_sync_paste()
+  private void physical_paste()
   {
     InputConnection connection = getCurrentInputConnection();
     if (connection == null)
       return;
-    int generation = _input_generation;
-    ClipboardSyncClient.Callback paste = result -> {
-      CharSequence paste_text = null;
-      if (result != null && !result.duplicate)
-      {
-        if (result.file != null)
-          ClipboardHistoryService.set_current_clip_uri(this, result.file.uri, result.file.name);
-        else if (result.text != null)
-        {
-          paste_text = result.text;
-          ClipboardHistoryService.set_current_clip_text(this, result.text);
-        }
-      }
-      if (_input_generation != generation || !physical_input_active()
-          || connection != getCurrentInputConnection())
-        return;
-      _keyeventhandler.finish_composition();
-      if (paste_text == null)
-      {
-        ClipData local = ClipboardHistoryService.get_current_clip_data(this);
-        if (local != null && local.getItemCount() == 1)
-        {
-          ClipData.Item item = local.getItemAt(0);
-          if (item.getText() != null && item.getHtmlText() == null && item.getUri() == null
-              && item.getIntent() == null)
-            paste_text = item.getText();
-        }
-      }
-      if (paste_text == null || !connection.commitText(paste_text, 1))
-        connection.performContextMenuAction(android.R.id.paste);
-    };
-    if (!ClipboardSyncClient.pull_new_if_configured(this, paste))
-      paste.complete(null);
+    CharSequence paste_text = null;
+    _keyeventhandler.finish_composition();
+    ClipData local = ClipboardHistoryService.get_current_clip_data(this);
+    if (local != null && local.getItemCount() == 1)
+    {
+      ClipData.Item item = local.getItemAt(0);
+      if (item.getText() != null && item.getHtmlText() == null && item.getUri() == null
+          && item.getIntent() == null)
+        paste_text = item.getText();
+    }
+    if (paste_text == null || !connection.commitText(paste_text, 1))
+      connection.performContextMenuAction(android.R.id.paste);
   }
 
   @Override
@@ -907,7 +827,7 @@ public class Keyboard2 extends InputMethodService
         if (keyCode == KeyEvent.KEYCODE_C)
           physical_copy();
         else
-          physical_sync_paste();
+          physical_paste();
         _physical_keys_down.put(id, false);
         return true;
       }
@@ -1002,16 +922,13 @@ public class Keyboard2 extends InputMethodService
         case SWITCH_EMOJI:
           emojiGrid().setColumns(_config.emoji_columns_virtual);
           emojiGrid().open(nativeEmojiPlatform());
-          int keyboardHeight = _keyboard_container_view.getHeight();
-          setInputView(_emojiPane);
-          if (keyboardHeight > 0)
-            updateLayoutHeightOf(_emojiPane, keyboardHeight);
+          setPaneInputView(_emojiPane);
           break;
 
         case SWITCH_CLIPBOARD:
           if (_clipboard_pane == null)
             _clipboard_pane = (ViewGroup)inflate_view(R.layout.clipboard_pane);
-          setInputView(_clipboard_pane);
+          setPaneInputView(_clipboard_pane);
           break;
 
         case SWITCH_BACK_EMOJI:

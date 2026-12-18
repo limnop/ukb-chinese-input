@@ -39,6 +39,9 @@ public final class LayoutModifier
     extra_keys.put(KeyValue.CONFIG, KeyboardData.PreferredPos.ANYWHERE);
     extra_keys.putAll(globalConfig.extra_keys_param);
     extra_keys.putAll(globalConfig.extra_keys_custom);
+    // Enable the reserved upper-left slot on Ctrl for Chinese layouts.
+    if (kw.bottom_row && KeyboardData.is_chinese_script(kw.script))
+      extra_keys.put(KeyValue.getKeyByName("switch_greekmath"), KeyboardData.PreferredPos.ANYWHERE);
     // Number row and numpads are added after the modification pass to allow
     // removing the number keys from the main layout.
     KeyboardData.Row added_number_row = null;

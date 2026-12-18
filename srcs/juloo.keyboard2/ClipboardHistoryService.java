@@ -2,10 +2,8 @@ package juloo.keyboard2;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Build.VERSION;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -53,39 +51,10 @@ public final class ClipboardHistoryService
       _paste_callback.paste_from_clipboard_pane(clip);
   }
 
-  /** Text currently copied to Android's system clipboard, if any. */
-  public static String get_current_clip_text(Context ctx)
-  {
-    ClipData clip = get_current_clip_data(ctx);
-    if (clip == null)
-      return null;
-    for (int i = 0; i < clip.getItemCount(); i++)
-    {
-      CharSequence text = clip.getItemAt(i).getText();
-      if (text != null)
-        return text.toString();
-    }
-    return null;
-  }
-
   public static ClipData get_current_clip_data(Context ctx)
   {
     ClipboardHistoryService service = get_service(ctx);
     return service == null ? null : service.current_clip_data();
-  }
-
-  /** Replace Android's system clipboard with remotely downloaded text. */
-  public static boolean set_current_clip_text(Context ctx, String text)
-  {
-    ClipboardHistoryService service = get_service(ctx);
-    return service != null && service.set_clip_text(text);
-  }
-
-  /** Replace Android's system clipboard with a downloaded file URI. */
-  public static boolean set_current_clip_uri(Context ctx, Uri uri, String label)
-  {
-    ClipboardHistoryService service = get_service(ctx);
-    return service != null && service.set_clip_uri(uri, label);
   }
 
   /** The maximum size limits the amount of user data stored in memory but also
@@ -99,7 +68,6 @@ public final class ClipboardHistoryService
   static ClipboardPasteCallback _paste_callback = null;
 
   ClipboardManager _cm;
-  ContentResolver _resolver;
   SharedPreferences _history_prefs;
   List<HistoryEntry> _history;
   OnClipboardHistoryChange _listener = null;
@@ -108,7 +76,6 @@ public final class ClipboardHistoryService
   {
     _history = new ArrayList<HistoryEntry>();
     _cm = (ClipboardManager)ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-    _resolver = ctx.getContentResolver();
     try
     {
       _history_prefs = ctx.getSharedPreferences(HISTORY_PREFS,
@@ -273,59 +240,10 @@ public final class ClipboardHistoryService
     }
   }
 
-  synchronized String current_clip_text()
-  {
-    ClipData clip = current_clip_data();
-    if (clip == null || clip.getItemCount() == 0)
-      return null;
-    CharSequence text = clip.getItemAt(0).getText();
-    return text == null ? null : text.toString();
-  }
-
   synchronized ClipData current_clip_data()
   {
     try { return _cm.getPrimaryClip(); }
     catch (Exception _e) { return null; }
-  }
-
-  synchronized boolean set_clip_text(String text)
-  {
-    if (!text.equals(current_clip_text())
-        && !write_system_clip(ClipData.newPlainText("SyncClipboard", text)))
-      return false;
-    add_clip(text);
-    return true;
-  }
-
-  synchronized boolean set_clip_uri(Uri uri, String label)
-  {
-    ClipData current = current_clip_data();
-    if (current != null && current.getItemCount() > 0
-        && uri.equals(current.getItemAt(0).getUri()))
-      return true;
-    try
-    {
-      return write_system_clip(ClipData.newUri(_resolver, label, uri));
-    }
-    catch (RuntimeException e)
-    {
-      // Resolving the MIME type can fail if the file is no longer accessible.
-      return false;
-    }
-  }
-
-  private boolean write_system_clip(ClipData clip)
-  {
-    try
-    {
-      _cm.setPrimaryClip(clip);
-      return true;
-    }
-    catch (RuntimeException e)
-    {
-      // Clipboard IPC can reject oversized text or an inaccessible URI.
-      return false;
-    }
   }
 
   final class SystemListener implements ClipboardManager.OnPrimaryClipChangedListener

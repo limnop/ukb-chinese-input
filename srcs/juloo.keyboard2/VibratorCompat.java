@@ -1,18 +1,25 @@
 package juloo.keyboard2;
 
 import android.content.Context;
+import android.os.Build.VERSION;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
 public final class VibratorCompat
 {
+  private static Vibrator _vibrator;
+  private static VibrationEffect _linear_tick;
+  private static boolean _initialized;
+
   public static void vibrate(View v, Config config)
   {
     if (config.vibrate_custom)
     {
       if (config.vibrate_duration > 0)
-        vibrator_vibrate(v, config.vibrate_duration);
+        vibrator_vibrate(v, config.vibrate_duration, config.vibrate_linear);
     }
     else
     {
@@ -21,26 +28,40 @@ public final class VibratorCompat
     }
   }
 
-  /** Use the older [Vibrator] when the newer API is not available or the user
-      wants more control. */
-  static void vibrator_vibrate(View v, long duration)
+  private static void vibrator_vibrate(View v, long duration, boolean linear)
   {
     try
     {
-      get_vibrator(v).vibrate(duration);
+      init(v.getContext());
+      if (_vibrator == null)
+        return;
+      if (linear && _linear_tick != null)
+        _vibrator.vibrate(_linear_tick);
+      else if (VERSION.SDK_INT >= 26)
+        _vibrator.vibrate(VibrationEffect.createOneShot(duration,
+              VibrationEffect.DEFAULT_AMPLITUDE));
+      else
+        _vibrator.vibrate(duration);
     }
-    catch (Exception e) {}
+    catch (RuntimeException e) {}
   }
 
-  static Vibrator vibrator_service = null;
-
-  static Vibrator get_vibrator(View v)
+  private static void init(Context context)
   {
-    if (vibrator_service == null)
+    if (_initialized)
+      return;
+    if (VERSION.SDK_INT >= 31)
     {
-      vibrator_service =
-        (Vibrator)v.getContext().getSystemService(Context.VIBRATOR_SERVICE);
+      VibratorManager manager = context.getSystemService(VibratorManager.class);
+      if (manager != null)
+        _vibrator = manager.getDefaultVibrator();
     }
-    return vibrator_service;
+    else
+      _vibrator = (Vibrator)context.getSystemService(Context.VIBRATOR_SERVICE);
+    if (_vibrator != null && VERSION.SDK_INT >= 30
+        && _vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK)
+          == Vibrator.VIBRATION_EFFECT_SUPPORT_YES)
+      _linear_tick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK);
+    _initialized = true;
   }
 }

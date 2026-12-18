@@ -33,7 +33,7 @@ if not lm.exists() or digest(lm)!=lm_sha:
     with lzma.open(packed) as src,open(lm.with_suffix('.tmp'),'wb') as dst:shutil.copyfileobj(src,dst)
     if digest(lm.with_suffix('.tmp'))!=lm_sha:raise RuntimeError('Word LM SHA-256 mismatch')
     lm.with_suffix('.tmp').replace(lm)
-# Preserve frequency order within each prefix bucket used by i-mode completion.
+# Store each i-mode prefix bucket contiguously, with the same frequency order.
 phrases = {}
 with open(out / 'wowtype_lexicon.tsv') as lexicon:
     for line in lexicon:
@@ -48,8 +48,8 @@ with open(root / 'assets/wowtype_shijing.tsv') as poems:
             _, phrase = line.rstrip('\n').split('\t')
             if phrase.endswith(('。', '！', '？')):
                 phrases.setdefault(phrase, 0)
-with open(out / 'wowtype_sentences.txt', 'w') as sentences:
-    for phrase in sorted(phrases, key=phrases.get, reverse=True):
+with open(out / 'wowtype_sentences.txt', 'w', encoding='utf-8', newline='\n') as sentences:
+    for phrase in sorted(phrases, key=lambda phrase: (phrase[:2], -phrases[phrase])):
         sentences.write(phrase + '\n')
 
 # Component-pinyin table for U mode; preserve readings for candidate annotations.
@@ -66,7 +66,7 @@ for line in (rime/'radical_pinyin.dict.yaml').read_text().splitlines():
     frequency=int(fields[2]) if len(fields)>2 and fields[2].isdigit() else 0
     rows.append((code,word,reading,frequency))
 if not rows:raise RuntimeError('Empty component dictionary')
-with open(out/'wowtype_components.tsv','w') as f:
+with open(out/'wowtype_components.tsv','w',encoding='utf-8',newline='\n') as f:
     for row in sorted(rows):f.write('\t'.join(map(str,row))+'\n')
 shutil.copyfile(rime/'LICENSE',out/'wowtype-data-LICENSE.txt')
 (out/'wowtype-data-SOURCE.txt').write_text(f'''WowType Chinese data pipeline, data tools and hotwords commit 38eb269989a4c54c96c4b5749a13294750498b5e.

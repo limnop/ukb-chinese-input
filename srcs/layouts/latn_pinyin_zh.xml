@@ -60,14 +60,14 @@ Useful links.
     <key c="h" ne="=" sw="+"/>
     <key c="j" se="}" sw="{"/>
     <key c="k" sw="[" se="]"/>
-    <key c="l" ne="|" sw="\\"/>
+    <key c="l" nw="、" ne="|" sw="\\"/>
   </row>
   <row>
     <key width="1.5" role="action" c="shift" ne="loc capslock"/>
     <key c="z"/>
     <key c="x" nw="「" ne="loc ？" se="」"/>
-    <key c="c" ne="&lt;" sw="."/>
-    <key c="v" ne="&gt;" sw=","/>
+    <key c="c" nw="。" ne="&lt;" sw="."/>
+    <key c="v" nw="，" ne="&gt;" sw=","/>
     <key c="b" ne="\?" sw="/"/>
     <key c="n" ne=":" sw=";"/>
     <key c="m" ne="&quot;" sw="'"/>

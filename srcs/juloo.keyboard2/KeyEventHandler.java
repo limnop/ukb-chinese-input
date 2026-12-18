@@ -455,7 +455,7 @@ public final class KeyEventHandler
       {
         _autocap.typed(text);
         conn.commitText(text, 1);
-        _typedword.refresh_current_word();
+        _typedword.track_commit(text);
       }
       return;
     }
@@ -696,7 +696,11 @@ public final class KeyEventHandler
       last_replaced_word = null;
       last_replacement_word_len = 0;
       if (conn != null)
+      {
         conn.commitText(candidate.text, 1);
+        if (_composing_on_keyboard)
+          _typedword.track_commit(candidate.text);
+      }
       if (rest.length() > 0)
       {
         /* Letters are left: keep them on the keyboard with their candidates
@@ -706,7 +710,7 @@ public final class KeyEventHandler
       }
       _suggestions.composition_candidates(
           Collections.<Composer.Candidate>emptyList());
-      if (conn != null)
+      if (conn != null && !_composing_on_keyboard)
       {
         /* The candidate is the word in the editor now: read it back and query
            the dictionary, so that the row shows its suggestions right away. */
@@ -748,6 +752,8 @@ public final class KeyEventHandler
 
   public void dictionary_changed()
   {
+    if (_composer instanceof Pinyin)
+      ((Pinyin)_composer).invalidate_candidates();
     // Refresh the suggestions immediately after dictionary changed.
     currently_typed_word(_typedword.get());
   }

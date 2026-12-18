@@ -9,6 +9,31 @@ import java.util.Set;
 
 public final class DirectBootAwarePreferences
 {
+  private static boolean cleaned;
+
+  /** Remove retired account credentials from both copies after upgrade. */
+  static synchronized void remove_obsolete_settings(Context context)
+  {
+    if (cleaned)
+      return;
+    if (VERSION.SDK_INT >= 24)
+    {
+      remove_account(get_protected_prefs(context));
+      if (!context.getSystemService(android.os.UserManager.class).isUserUnlocked())
+        return;
+    }
+    remove_account(PreferenceManager.getDefaultSharedPreferences(context));
+    context.getSharedPreferences("syncclipboard_config", Context.MODE_PRIVATE)
+        .edit().clear().apply();
+    cleaned = true;
+  }
+
+  private static void remove_account(SharedPreferences prefs)
+  {
+    prefs.edit().remove("syncclipboard_url").remove("syncclipboard_user")
+        .remove("syncclipboard_password").remove("syncclipboard_cert_pin").apply();
+  }
+
   /* On API >= 24, preferences are read from the device protected storage. This
    * storage is less protected than the default, no personnal or sensitive
    * information is stored there (only the keyboard settings). This storage is

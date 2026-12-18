@@ -1,72 +1,81 @@
 package juloo.keyboard2.staged;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Reader;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** U-mode component-pinyin lookup; independent of ordinary pinyin decoding. */
+/** U-mode component-pinyin lookup over the bundled, sorted TSV. */
 public final class ComponentLookup
 {
-  private static final class Entry
-  {
-    final String code, word, reading;
-    final int frequency;
-    Entry(String[] fields)
-    {
-      code = fields[0]; word = fields[1]; reading = fields[2];
-      frequency = Integer.parseInt(fields[3]);
-    }
-  }
-  private final List<Entry> entries = new ArrayList<Entry>();
+  private static final int MAX_CANDIDATES = 1000;
+  private final PackedLines _lines;
+  private final int[] _frequencies;
 
-  public ComponentLookup(Reader source) throws IOException
+  public ComponentLookup(InputStream source) throws IOException
   {
-    try (BufferedReader reader = new BufferedReader(source))
+    _lines = new PackedLines(source);
+    _frequencies = new int[_lines.size()];
+    for (int line = 0; line < _lines.size(); line++)
     {
-      String line;
-      while ((line = reader.readLine()) != null)
-      {
-        String[] fields = line.split("\t", -1);
-        if (fields.length != 4) throw new IOException("Malformed component dictionary");
-        try { entries.add(new Entry(fields)); }
-        catch (NumberFormatException e) { throw new IOException("Invalid component frequency", e); }
-      }
+      int end = _lines.end(line);
+      int field = end;
+      while (field > _lines.start(line) && _lines.at(field - 1) != '\t')
+        field--;
+      int frequency = 0;
+      for (int i = field; i < end; i++)
+        frequency = frequency * 10 + _lines.at(i) - '0';
+      _frequencies[line] = frequency;
     }
-    Collections.sort(entries, Comparator.comparing(e -> e.code));
   }
 
   public List<Composer.Candidate> candidates(String input)
   {
-    final String code = input.replace("'", "");
-    if (code.isEmpty()) return Collections.emptyList();
-    int low = 0, high = entries.size();
-    while (low < high)
+    byte[] prefix = input.replace("'", "").getBytes(StandardCharsets.UTF_8);
+    if (prefix.length == 0)
+      return Collections.emptyList();
+    int first = _lines.first(prefix);
+    long[] matches = new long[_lines.after(prefix) - first];
+    for (int i = 0; i < matches.length; i++)
     {
-      int mid = (low + high) >>> 1;
-      if (entries.get(mid).code.compareTo(code) < 0) low = mid + 1;
-      else high = mid;
+      int line = first + i;
+      // Sort exact codes first, then higher frequencies, then asset order.
+      long rank = ((long)(Integer.MAX_VALUE - _frequencies[line]) << 32) | line;
+      if (_lines.at(_lines.start(line) + prefix.length) == '\t')
+        rank |= Long.MIN_VALUE;
+      matches[i] = rank;
     }
-    List<Entry> matches = new ArrayList<Entry>();
-    for (int i = low; i < entries.size() && entries.get(i).code.startsWith(code); i++)
-      matches.add(entries.get(i));
-    Collections.sort(matches, (a, b) -> {
-      int exact = Boolean.compare(b.code.equals(code), a.code.equals(code));
-      return exact != 0 ? exact : Integer.compare(b.frequency, a.frequency);
-    });
-    List<Composer.Candidate> out = new ArrayList<Composer.Candidate>();
-    Set<String> seen = new HashSet<String>();
-    for (Entry e : matches)
-      if (seen.add(e.word))
+    Arrays.sort(matches);
+    List<Composer.Candidate> candidates = new ArrayList<>();
+    Set<String> seen = new HashSet<>();
+    for (long match : matches)
+    {
+      int line = (int)match, end = _lines.end(line);
+      int word = next_field(_lines.start(line) + prefix.length, end);
+      int reading = next_field(word, end);
+      int frequency = next_field(reading, end);
+      if (frequency >= end)
+        continue;
+      String text = _lines.text(word, reading - 1);
+      if (seen.add(text))
       {
-        out.add(new Composer.Candidate(e.word, e.reading));
-        if (out.size() == 1000) break;
+        candidates.add(new Composer.Candidate(text, _lines.text(reading, frequency - 1)));
+        if (candidates.size() == MAX_CANDIDATES)
+          break;
       }
-    return out;
+    }
+    return candidates;
+  }
+
+  private int next_field(int offset, int end)
+  {
+    while (offset < end && _lines.at(offset) != '\t')
+      offset++;
+    return offset + 1;
   }
 }

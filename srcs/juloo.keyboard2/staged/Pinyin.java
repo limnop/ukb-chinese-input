@@ -25,6 +25,8 @@ public final class Pinyin implements Composer
   private String _context = "";
   private boolean _predicting;
   private String _prediction_comma;
+  private Engine _candidate_engine;
+  private List<Composer.Candidate> _candidates;
 
   @Override public boolean type(String text)
   {
@@ -47,6 +49,7 @@ public final class Pinyin implements Composer
       char c = text.charAt(i);
       _keys.insert(_cursor++, c == '\u2019' ? '\'' : c);
     }
+    invalidate_candidates();
     return true;
   }
 
@@ -66,6 +69,7 @@ public final class Pinyin implements Composer
   {
     if (_cursor == 0) return false;
     _keys.deleteCharAt(--_cursor);
+    invalidate_candidates();
     _predicting = false;
     _prediction_comma = null;
     return true;
@@ -88,6 +92,22 @@ public final class Pinyin implements Composer
     Engine current = engine;
     if (_keys.length() == 0)
       return Collections.emptyList();
+    if (_candidates == null || _candidate_engine != current)
+    {
+      _candidates = decode_candidates(current);
+      _candidate_engine = current;
+    }
+    return _candidates;
+  }
+
+  public void invalidate_candidates()
+  {
+    _candidates = null;
+    _candidate_engine = null;
+  }
+
+  private List<Composer.Candidate> decode_candidates(Engine current)
+  {
     if (!is_prediction_mode())
       return current == null ? Collections.emptyList() : current.candidates(normalized_text(), _context);
     String sentence = sentence_context(_context);
@@ -112,6 +132,7 @@ public final class Pinyin implements Composer
 
   @Override public void set_context(String context)
   {
+    invalidate_candidates();
     _context = context_tail(context);
     _prediction_comma = null;
   }
@@ -208,6 +229,7 @@ public final class Pinyin implements Composer
     Engine current = engine;
     if (current != null && consumed > 0 && !is_special_mode())
       current.record_selection(normalized_text().substring(0, consumed), candidate.text, _context);
+    invalidate_candidates();
     _predicting = false;
     _prediction_comma = null;
     _context = context_tail(_context + candidate.text);
@@ -223,6 +245,7 @@ public final class Pinyin implements Composer
 
   @Override public void reset()
   {
+    invalidate_candidates();
     _keys.setLength(0);
     _cursor = 0;
     _context = "";

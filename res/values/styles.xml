@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- The latin letters being composed, above the candidates row on a
-       Chinese layout. Gone whenever there is no composition, so the input
-       view keeps its height in every other case. -->
+  <!-- Shared by the physical candidate card and the soft keyboard popup. -->
   <style name="candidates_composing">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>

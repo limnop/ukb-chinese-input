@@ -72,15 +72,14 @@ public final class WowtypePinyinEngine
               _user_dict_path = new File(data_dir, "user.tsv").getAbsolutePath();
               _prefs = juloo.keyboard2.DirectBootAwarePreferences
                   .get_shared_preferences(app);
-              _components = new ComponentLookup(new java.io.InputStreamReader(
-                  app.getAssets().open("wowtype_components.tsv"), "UTF-8"));
+              _components = new ComponentLookup(app.getAssets().open("wowtype_components.tsv"));
               BundledPinyinLookup bundled = new BundledPinyinLookup();
               bundled.load(new java.io.InputStreamReader(
                   app.getAssets().open("wowtype_shijing.tsv"), "UTF-8"));
               bundled.load(new java.io.InputStreamReader(
                   app.getAssets().open("wowtype_software.tsv"), "UTF-8"));
-              SentenceCompletions sentences = new SentenceCompletions(new java.io.InputStreamReader(
-                  app.getAssets().open("wowtype_sentences.txt"), "UTF-8"));
+              SentenceCompletions sentences = new SentenceCompletions(
+                  app.getAssets().open("wowtype_sentences.txt"));
               long handle = nativeNew(lexicon.getAbsolutePath(), model.getAbsolutePath(),
                   _history_path, _user_dict_path);
               if (handle != 0)

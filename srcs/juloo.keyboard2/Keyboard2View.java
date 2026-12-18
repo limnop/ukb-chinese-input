@@ -32,6 +32,78 @@ public class Keyboard2View extends View
   /** Used to add fake pointers. */
   private KeyboardData.Key _compose_key;
 
+  // Animate only real touches. Latched modifiers keep their highlight without
+  // staying depressed. Drawing transforms never change hit or swipe geometry.
+  private static final class KeyPress
+  {
+    final KeyboardData.Key key;
+    final long start;
+    int pointer;
+    long release;
+
+    KeyPress(KeyboardData.Key key, int pointer, long now)
+    {
+      this.key = key;
+      this.pointer = pointer;
+      start = now;
+    }
+  }
+
+  private final java.util.ArrayList<KeyPress> _presses = new java.util.ArrayList<>();
+
+  private void press_key(KeyboardData.Key key, int pointer)
+  {
+    if (VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
+      return;
+    for (int i = _presses.size() - 1; i >= 0; --i)
+      if (_presses.get(i).key == key)
+        _presses.remove(i);
+    _presses.add(new KeyPress(key, pointer, android.os.SystemClock.uptimeMillis()));
+    invalidate();
+  }
+
+  private void release_key(int pointer)
+  {
+    for (int i = 0; i < _presses.size(); ++i)
+    {
+      KeyPress press = _presses.get(i);
+      if (press.pointer == pointer)
+      {
+        press.pointer = -1;
+        // Let even very short taps reach the bottom of the stroke.
+        press.release = Math.max(press.start + 38, android.os.SystemClock.uptimeMillis());
+        invalidate();
+      }
+    }
+  }
+
+  private float key_depth(KeyboardData.Key key, long now)
+  {
+    for (int i = _presses.size() - 1; i >= 0; --i)
+    {
+      KeyPress press = _presses.get(i);
+      if (press.key != key)
+        continue;
+      if (now - press.start < 38)
+      {
+        postInvalidateOnAnimation();
+        float t = (now - press.start) / 38f;
+        return t * (2f - t);
+      }
+      if (press.release == 0)
+        return 1f;
+      float remaining = 1f - (now - press.release) / 110f;
+      if (remaining <= 0f)
+      {
+        _presses.remove(i);
+        return 0f;
+      }
+      postInvalidateOnAnimation();
+      return remaining * remaining;
+    }
+    return 0f;
+  }
+
   private Pointers _pointers;
 
   private Pointers.Modifiers _mods;
@@ -39,6 +111,7 @@ public class Keyboard2View extends View
   private static int _currentWhat = 0;
 
   private Config _config;
+  private KeypressSound _keypress_sound;
 
   private float _keyWidth;
   private float _mainLabelSize;
@@ -106,6 +179,7 @@ public class Keyboard2View extends View
 
   public void setKeyboard(KeyboardData kw)
   {
+    refresh_keypress_sound();
     _keyboard = kw;
     _shift_key = _keyboard.findKeyWithValue(KeyValue.SHIFT);
     _compose_key = _keyboard.findKeyWithValue(KeyValue.COMPOSE);
@@ -116,6 +190,7 @@ public class Keyboard2View extends View
   public void reset()
   {
     _mods = Pointers.Modifiers.EMPTY;
+    _presses.clear();
     _pointers.clear();
     requestLayout();
     invalidate();
@@ -159,6 +234,8 @@ public class Keyboard2View extends View
     updateFlags();
     _config.handler.key_down(k, isSwipe);
     invalidate();
+    if (_keypress_sound != null && k != null && !isSwipe)
+      _keypress_sound.play(k);
     vibrate();
   }
 
@@ -199,7 +276,9 @@ public class Keyboard2View extends View
     {
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_POINTER_UP:
-        _pointers.onTouchUp(event.getPointerId(event.getActionIndex()));
+        int pointer = event.getPointerId(event.getActionIndex());
+        release_key(pointer);
+        _pointers.onTouchUp(pointer);
         break;
       case MotionEvent.ACTION_DOWN:
       case MotionEvent.ACTION_POINTER_DOWN:
@@ -207,14 +286,19 @@ public class Keyboard2View extends View
         float tx = event.getX(p);
         float ty = event.getY(p);
         KeyboardData.Key key = getKeyAtPosition(tx, ty);
-        if (key != null)
+        if (key != null && !_pointers.isSliding())
+        {
+          press_key(key, event.getPointerId(p));
           _pointers.onTouchDown(tx, ty, event.getPointerId(p), key);
+        }
         break;
       case MotionEvent.ACTION_MOVE:
         for (p = 0; p < event.getPointerCount(); p++)
           _pointers.onTouchMove(event.getX(p), event.getY(p), event.getPointerId(p));
         break;
       case MotionEvent.ACTION_CANCEL:
+        _presses.clear();
+        invalidate();
         _pointers.onTouchCancel();
         break;
       default:
@@ -350,6 +434,7 @@ public class Keyboard2View extends View
               _tc.keyboard_background_paint);
     }
 
+    long now = android.os.SystemClock.uptimeMillis();
     float y = _tc.margin_top;
     for (KeyboardData.Row row : _keyboard.rows)
     {
@@ -373,6 +458,15 @@ public class Keyboard2View extends View
             default:
             case Normal: tc_key = _tc.key; break;
           }
+        float depth = _presses.isEmpty() ? 0f : key_depth(k, now);
+        if (depth > 0f)
+        {
+          canvas.save();
+          float scale = 1f - 0.075f * depth;
+          canvas.translate(0, keyH * 0.032f * depth);
+          canvas.scale(1f - (1f - scale) * Math.min(1f, keyH / keyW), scale,
+              x + keyW / 2f, y + keyH / 2f);
+        }
         drawKeyFrame(canvas, x, y, keyW, keyH, tc_key);
         if (k.keys[0] != null)
           drawLabel(canvas, k.keys[0], keyW / 2f + x, y, keyH, isKeyDown, tc_key);
@@ -382,6 +476,8 @@ public class Keyboard2View extends View
             drawSubLabel(canvas, k.keys[i], x, y, keyW, keyH, i, isKeyDown, tc_key);
         }
         drawIndication(canvas, k, x, y, keyW, keyH, _tc);
+        if (depth > 0f)
+          canvas.restore();
         x += _keyWidth * k.width;
       }
       y += row.height * _tc.row_height;
@@ -389,9 +485,38 @@ public class Keyboard2View extends View
   }
 
   @Override
+  protected void onAttachedToWindow()
+  {
+    super.onAttachedToWindow();
+    refresh_keypress_sound();
+  }
+
+  private void refresh_keypress_sound()
+  {
+    if (_config.keypress_sound && isAttachedToWindow())
+    {
+      if (_keypress_sound == null)
+        _keypress_sound = new KeypressSound(getContext());
+    }
+    else
+      release_keypress_sound();
+  }
+
+  @Override
   public void onDetachedFromWindow()
   {
+    release_keypress_sound();
+    _presses.clear();
     super.onDetachedFromWindow();
+  }
+
+  private void release_keypress_sound()
+  {
+    if (_keypress_sound != null)
+    {
+      _keypress_sound.release();
+      _keypress_sound = null;
+    }
   }
 
   /** Draw borders and background of the key. */

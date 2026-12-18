@@ -46,8 +46,10 @@ public final class Config
   public float swipe_dist_px;
   public float slide_step_px;
   public boolean suggestions_enabled;
+  public boolean keypress_sound;
   // Let the system handle vibration when false.
   public boolean vibrate_custom;
+  public boolean vibrate_linear;
   // Control the vibration if [vibrate_custom] is true.
   public long vibrate_duration;
   public long longPressTimeout;
@@ -161,7 +163,9 @@ public final class Config
     swipe_dist_px = swipe_dist_value / 25.f * swipe_scaling;
     float slider_sensitivity = Float.valueOf(_prefs.getString("slider_sensitivity", "30")) / 100.f;
     slide_step_px = slider_sensitivity * swipe_scaling;
+    keypress_sound = _prefs.getBoolean("keypress_sound", false);
     vibrate_custom = _prefs.getBoolean("vibrate_custom", false);
+    vibrate_linear = _prefs.getBoolean("vibrate_linear", false);
     vibrate_duration = _prefs.getInt("vibrate_duration", 20);
     longPressTimeout = _prefs.getInt("longpress_timeout", 600);
     longPressInterval = _prefs.getInt("longpress_interval", 65);

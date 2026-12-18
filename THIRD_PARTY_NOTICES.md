@@ -1,5 +1,11 @@
 # Third-party notices
 
+## Keypress sounds
+
+The four `res/raw/keypress_*.ogg` files use click sounds 001–004 from
+[Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds),
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
 ## Emoji panel
 
 The panel catalogue is derived from [Unicode Emoji 18.0 keyboard data](https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt).

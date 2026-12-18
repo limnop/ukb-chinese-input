@@ -186,8 +186,10 @@ Java_juloo_keyboard2_staged_WowtypePinyinEngine_nativeRecordSelection(
     }
     (void)wowtype_engine_record_selection_ex(engine, word_text, reading);
     if (choices != NULL) wowtype_candidates_free(choices);
-    if (history != NULL) (void)wowtype_engine_save_history(engine, history);
-    if (user_dict != NULL) (void)wowtype_engine_save_user_dict(engine, user_dict);
+    /* Apply learning now so the next decode sees it, then hand disk writes
+     * to WowType's saver, which coalesces pending writes for each file. */
+    if (history != NULL) (void)wowtype_engine_save_history_async(engine, history);
+    if (user_dict != NULL) (void)wowtype_engine_save_user_dict_async(engine, user_dict);
   }
   release_utf(env, user_dict_path, user_dict);
   release_utf(env, history_path, history);

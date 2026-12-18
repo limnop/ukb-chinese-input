@@ -15,10 +15,11 @@ public class PinyinTest
   private static class FakeEngine implements Pinyin.Engine
   {
     String input, context, predictionContext, learnedInput, learnedWord, learnedContext;
+    int queries;
     final List<Composer.Candidate> results = Arrays.asList(
         new Composer.Candidate("西安"), new Composer.Candidate("西", null, 3));
     public List<Composer.Candidate> candidates(String i, String c)
-      { input = i; context = c; return results; }
+      { queries++; input = i; context = c; return results; }
     public List<Composer.Candidate> predict_continuation(String c)
       { predictionContext = c; return results; }
     public void record_selection(String i, String w, String c)
@@ -102,6 +103,24 @@ public class PinyinTest
     assertFalse(p.backspace());
     assertTrue(p.move_cursor(99));
     assertFalse(p.move_cursor(1));
+  }
+  @Test public void movingTheCaretReusesCandidatesUntilTheInputOrContextChanges()
+  {
+    Pinyin p = typed("nihao");
+    p.candidates();
+    assertTrue(p.move_cursor(-1));
+    p.candidates();
+    assertEquals(1, decoder.queries);
+
+    assertTrue(p.backspace());
+    p.candidates();
+    assertEquals(2, decoder.queries);
+    p.set_context("今天");
+    p.candidates();
+    assertEquals(3, decoder.queries);
+    p.invalidate_candidates();
+    p.candidates();
+    assertEquals(4, decoder.queries);
   }
   @Test public void separatorsAreEditableAndRejectedTextIsAtomic()
   {

@@ -45,6 +45,8 @@ public class CandidatesView extends LinearLayout
   /** The candidates to show. The emoji suggestion, when there is one, is the
       last entry and has no annotation. */
   List<Composer.Candidate> _candidates = Collections.emptyList();
+  private List<Composer.Candidate> _source_candidates;
+  private String _source_emoji;
   /** Number of entries of the current page that have a cell. */
   int _shown = 0;
   /** Index in [_candidates] of the first entry of the current page. The
@@ -154,15 +156,23 @@ public class CandidatesView extends LinearLayout
 
   public void set_candidates(Suggestions s, boolean numbered)
   {
-    List<Composer.Candidate> cs = new ArrayList<Composer.Candidate>();
-    if (!_compact || is_chinese())
+    boolean show_candidates = !_compact || is_chinese();
+    List<Composer.Candidate> candidates = show_candidates ? s.candidates : Collections.emptyList();
+    String emoji = show_candidates ? s.emoji_suggestion : null;
+    boolean show_numbers = _compact && numbered && !s.composing.isEmpty();
+    set_composing(s.composing, s.composing_cursor);
+    if (_source_candidates == candidates && java.util.Objects.equals(_source_emoji, emoji)
+        && _numbered == show_numbers)
+      return;
+    _source_candidates = candidates;
+    _source_emoji = emoji;
+    _numbered = show_numbers;
+    _candidates = candidates;
+    if (emoji != null)
     {
-      cs.addAll(s.candidates);
-      if (s.emoji_suggestion != null)
-        cs.add(new Composer.Candidate(s.emoji_suggestion));
+      _candidates = new ArrayList<>(candidates);
+      _candidates.add(new Composer.Candidate(emoji));
     }
-    _numbered = _compact && numbered && !s.composing.isEmpty();
-    _candidates = cs;
     _page_start = 0;
     _row.removeAllViews();
     _shown = 0;
@@ -171,7 +181,6 @@ public class CandidatesView extends LinearLayout
     _scroll.scrollTo(0, 0);
     if (_expanded)
       refresh_grid();
-    set_composing(s.composing, s.composing_cursor);
     update_controls();
   }
 
@@ -395,6 +404,8 @@ public class CandidatesView extends LinearLayout
 
   void clear_candidates()
   {
+    _source_candidates = null;
+    _source_emoji = null;
     _candidates = Collections.emptyList();
     _page_start = 0;
     _shown = 0;
@@ -563,57 +574,121 @@ public class CandidatesView extends LinearLayout
     requestLayout();
   }
 
-  /** Show the pinyin letters being composed above the row. Chinese layouts
-      only: on a latin layout the editor already shows exactly what was
-      typed. The line is a sibling kept GONE when unused, so the keyboard
-      does not grow while typing English. */
+  // The physical keyboard already has a floating card. Only the soft
+  // keyboard needs a separate window outside the IME's measured height.
+  private android.widget.PopupWindow _bubble;
+  private TextView _bubble_text;
+  private final int[] _anchor = new int[2];
+
+  private void hide_bubble()
+  {
+    if (_bubble != null && (_bubble.isShowing() || _bubble_text.length() != 0))
+    {
+      _bubble.dismiss();
+      _bubble_text.setText("");
+    }
+  }
+
+  private void position_bubble()
+  {
+    if (_bubble == null || _compact || _bubble_text.length() == 0 ||
+        !isShown() || getWindowVisibility() != VISIBLE || getWidth() <= dp(16))
+      return;
+    _bubble_text.measure(MeasureSpec.makeMeasureSpec(getWidth() - dp(16),
+          MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+    int w = Math.min(getWidth() - dp(16), (int)Math.ceil(android.text.Layout.getDesiredWidth(
+          _bubble_text.getText(), _bubble_text.getPaint()))
+        + _bubble_text.getPaddingLeft() + _bubble_text.getPaddingRight() + dp(1));
+    int h = _bubble_text.getMeasuredHeight();
+    getLocationInWindow(_anchor);
+    int x = _anchor[0] + dp(8);
+    int y = _anchor[1] - h - dp(4);
+    if (_bubble.isShowing())
+      _bubble.update(x, y, w, h);
+    else
+    {
+      _bubble.setWidth(w);
+      _bubble.setHeight(h);
+      _bubble.showAtLocation(this, Gravity.TOP | Gravity.LEFT, x, y);
+    }
+  }
+
+  @Override protected void onLayout(boolean changed, int l, int t, int r, int b)
+  {
+    super.onLayout(changed, l, t, r, b);
+    position_bubble();
+  }
+
+  @Override protected void onWindowVisibilityChanged(int visibility)
+  {
+    super.onWindowVisibilityChanged(visibility);
+    if (visibility != VISIBLE)
+      hide_bubble();
+    else
+      position_bubble();
+  }
+
+  @Override protected void onDetachedFromWindow()
+  {
+    hide_bubble();
+    super.onDetachedFromWindow();
+  }
+
+  private TextView bubble_text()
+  {
+    if (_bubble == null)
+    {
+      _bubble_text = new TextView(getContext(), null, 0, R.style.candidates_composing);
+      _bubble_text.setBackgroundResource(R.drawable.floating_candidates_background);
+      _bubble_text.setPadding(dp(10), dp(4), dp(10), dp(4));
+      _bubble_text.setTextSize(16);
+      _bubble_text.setEllipsize(null);
+      _bubble = new android.widget.PopupWindow(_bubble_text);
+      _bubble.setTouchable(false);
+      _bubble.setClippingEnabled(false);
+      _bubble.setAnimationStyle(0);
+      _bubble.setElevation(dp(4));
+    }
+    return _bubble_text;
+  }
+
   void set_composing(String text, int cursor)
   {
     ensure_siblings();
     if (_composing_view == null)
       return;
-    boolean show = is_chinese() && (!_compact || !text.isEmpty());
-    if (show && text.length() > 0)
+    boolean show = is_chinese() && !text.isEmpty();
+    _composing_view.setVisibility(show && _compact ? VISIBLE : GONE);
+    if (!show || _compact)
+      hide_bubble();
+    if (!show)
     {
-      int c = Math.max(0, Math.min(cursor, text.length()));
-      /* The caret is a literal bar inside the line: no custom drawing, no
-         extra view, and it moves with the arrow keys exactly like the text
-         it belongs to. */
-      SpannableString s = new SpannableString(
-          text.substring(0, c) + "|" + text.substring(c));
-      s.setSpan(new StyleSpan(Typeface.BOLD), c, c + 1,
-          Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-      _composing_view.setText(s);
-      /* Keep the insertion point visible when a longer English word exceeds
-         the one-line composing strip. The strip scrolls horizontally, while
-         the text itself remains available by moving the caret. */
-      final int cursor_offset = c + 1;
-      _composing_view.post(new Runnable()
-          {
-            @Override
-            public void run()
-            {
-              android.text.Layout layout = _composing_view.getLayout();
-              if (layout == null)
-                return;
-              int content_width = _composing_view.getWidth()
-                - _composing_view.getCompoundPaddingLeft()
-                - _composing_view.getCompoundPaddingRight();
-              if (content_width <= 0)
-                return;
-              int max_scroll = Math.max(0, (int)Math.ceil(
-                    layout.getLineRight(0) - content_width));
-              int cursor_x = (int)Math.ceil(layout.getPrimaryHorizontal(
-                    Math.min(cursor_offset, layout.getText().length())));
-              int scroll_x = Math.max(0, Math.min(max_scroll,
-                    cursor_x - content_width));
-              _composing_view.scrollTo(scroll_x, 0);
-            }
-          });
-    }
-    else
       _composing_view.setText("");
-    _composing_view.setVisibility(show ? View.VISIBLE : View.GONE);
+      return;
+    }
+    TextView target = _compact ? _composing_view : bubble_text();
+    int c = Math.max(0, Math.min(cursor, text.length()));
+    SpannableString s = new SpannableString(
+        text.substring(0, c) + "|" + text.substring(c));
+    s.setSpan(new StyleSpan(Typeface.BOLD), c, c + 1,
+        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    if (android.text.TextUtils.equals(target.getText(), s))
+      return;
+    target.setText(s);
+    if (!_compact)
+      position_bubble();
+    // Width may change with every keystroke. Scroll after layout, before paint.
+    target.getViewTreeObserver().addOnPreDrawListener(
+        new android.view.ViewTreeObserver.OnPreDrawListener()
+        {
+          public boolean onPreDraw()
+          {
+            target.getViewTreeObserver().removeOnPreDrawListener(this);
+            if (target.getText().length() > c)
+              target.bringPointIntoView(c + 1);
+            return true;
+          }
+        });
   }
 
   /** Keep the two controls in sync with the row. The expand button is
