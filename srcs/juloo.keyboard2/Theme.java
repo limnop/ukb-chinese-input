@@ -109,9 +109,12 @@ public class Theme
     return _key_font;
   }
 
-  static float rowHeight(int targetHeight, float units, int screenHeight, int referenceRow)
+  static float rowHeight(int targetHeight, float units, int screenHeight, int referenceRow,
+      boolean paneBottomRow)
   {
-    float requested = targetHeight > 0 ? targetHeight / units : referenceRow;
+    // Pane controls share the keyboard window with a grid or list. Only the
+    // main keyboard can claim the full portrait target, even for one-row layouts.
+    float requested = !paneBottomRow && targetHeight > 0 ? targetHeight / units : referenceRow;
     return Math.min(requested, (screenHeight - referenceRow) / units);
   }
 
@@ -131,12 +134,13 @@ public class Theme
     public final Key key_space_bar;
     public final Key key_suggestion;
 
-    public Computed(Theme theme, Config config, float keyWidth, KeyboardData layout)
+    public Computed(Theme theme, Config config, float keyWidth, KeyboardData layout,
+        boolean paneBottomRow)
     {
       // Make sure that the layout isn't higher than the screen. Take the
       // height of the candidates view into account.
       row_height = rowHeight(config.portraitKeysHeight, layout.keysHeight,
-          config.screenHeightPixels, config.keyboard_rows_height_pixels);
+          config.screenHeightPixels, config.keyboard_rows_height_pixels, paneBottomRow);
       vertical_margin = config.key_vertical_margin * row_height;
       horizontal_margin = config.key_horizontal_margin * keyWidth;
       // Add half of the key margin on the left and on the top as it's also

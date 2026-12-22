@@ -126,6 +126,7 @@ public class Keyboard2View extends View
   private int _insets_right = 0;
   private int _insets_bottom = 0;
 
+  private final boolean _paneBottomRow;
   private Theme _theme;
   private Theme.Computed _tc;
 
@@ -148,6 +149,7 @@ public class Keyboard2View extends View
     setOnTouchListener(this);
     int layout_id = (attrs == null) ? 0 :
       attrs.getAttributeResourceValue(null, "layout", 0);
+    _paneBottomRow = layout_id == R.xml.emoji_bottom_row || layout_id == R.xml.clipboard_bottom_row;
     if (layout_id == 0)
       reset();
     else
@@ -370,7 +372,7 @@ public class Keyboard2View extends View
     _marginRight = Math.max(_config.horizontal_margin, _insets_right);
     _marginBottom = _config.margin_bottom + _insets_bottom;
     _keyWidth = (width - _marginLeft - _marginRight) / _keyboard.keysWidth;
-    _tc = new Theme.Computed(_theme, _config, _keyWidth, _keyboard);
+    _tc = new Theme.Computed(_theme, _config, _keyWidth, _keyboard, _paneBottomRow);
     // Compute the size of labels based on the width or the height of keys. The
     // margin around keys is taken into account. Keys normal aspect ratio is
     // assumed to be 3/2 for a 10 columns layout. It's generally more, the
