@@ -1,8 +1,8 @@
-# Unexpected Keyboard [<img src="https://hosted.weblate.org/widget/unexpected-keyboard/svg-badge.svg" alt="État de la traduction" />](https://hosted.weblate.org/engage/unexpected-keyboard/)
+# UKB · Unexpected Keyboard [<img src="https://hosted.weblate.org/widget/unexpected-keyboard/svg-badge.svg" alt="État de la traduction" />](https://hosted.weblate.org/engage/unexpected-keyboard/)
 
 ## 中文说明
 
-本项目基于 [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboard) 修改。Unexpected Keyboard 是由 [Jules Aguillon（@Julow）](https://github.com/Julow) 发起的轻量 Android 键盘；本分支保留上游键盘功能，并加入中文输入和剪贴板同步。
+本项目基于 [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboard) 修改。Unexpected Keyboard 是由 [Jules Aguillon（@Julow）](https://github.com/Julow) 发起的轻量 Android 键盘；本分支保留上游键盘功能，并加入中文输入、键帽定制和本地剪贴板历史。
 
 ### 下载与安装
 
@@ -17,9 +17,20 @@
 
 安装后打开应用，点击「启用键盘」和「选择键盘」，然后在「在此试用」文本框检查输入。需要使用中文软键盘时，在「设置 → 布局」中添加拼音或注音布局。若 Android 提示签名不同，先备份需要保留的数据，再考虑卸载冲突版本或使用可并装的调试版。
 
+### UKB Aster · Build 001（开发版）
+
+Aster 尚未正式发布。要试用本分支，运行 `./gradlew assembleDebug`，安装 `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`。上方发行版下载入口仍指向已发布版本。
+
+- **首次使用**：默认提供美式 QWERTY 和拼音布局，沿空格键上滑切换。竖屏按键区默认占屏高 25%，含纯数字行。升级会保留已有偏好。
+- **连续组词**：输入 `nihao，shijie` 时，逗号在组词区分隔拼音。可继续编辑、分段选词，或选中整句「你好，世界」。
+- **外观**：在「设置 → 主题」连续换肤并试打。莫奈支持系统取色、预设色和自定义色。在「键帽花纹」选择全局、分组或单键图案，支持导入图片。换主题保留花纹。
+- **配置**：将[示例清单](doc/aster-example.toml)粘贴到「设置 → 设置清单」，检查差异后应用。未声明的设置保持不变。详见[格式与可用选项](doc/settings-manifest.md)。
+
+[开发版说明](doc/releases/vAster-001.md) · [下一阶段：性能优化](doc/performance.md)
+
 ### 本分支功能
 
-- 在「设置 → 样式 → 主题」按分类浏览配色。新增磷光终端、极简石墨和雾蓝亚克力：[键盘实拍对比](doc/keyboard-themes.png)。亚克力主题使用半透明色层。
+- 在「设置 → 主题」按分类浏览配色。新增磷光终端、极简石墨和雾蓝亚克力：[键盘实拍对比](doc/keyboard-themes.png)。亚克力主题使用半透明色层。
 - 拼音输入由 WowType v0.7.16 Rust 引擎配合完整雾凇词库、补充字表和词级语言模型，提供整句候选、纠错、模糊音和本地学习；注音输入保留原有实现。
 - 拼音预装《诗经》305 篇正文，按分句和带标点的整句收录，每条至少四个汉字。输入全拼即可选中原句，例如 `guanguanjujiuzaihezhizhou` →「关关雎鸠，在河之洲。」。常用软件名支持原名拼写或中文全拼，例如 `chatgpt` → ChatGPT，`claudecode` → Claude Code，`tongyiqianwen` → 通义千问。
 - 在拼音布局上，从 `x` 向左上滑输入 `「`，向右下滑输入 `」`；点按仍输入 `x`。
@@ -124,7 +135,7 @@ env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
 
 ## English
 
-This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboard), the lightweight Android keyboard started by [Jules Aguillon (@Julow)](https://github.com/Julow). It retains the upstream keyboard and adds Chinese input and clipboard sync.
+This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboard), the lightweight Android keyboard started by [Jules Aguillon (@Julow)](https://github.com/Julow). It retains the upstream keyboard and adds Chinese input, customizable keycaps and local clipboard history.
 
 ### Download and install
 
@@ -132,9 +143,20 @@ Get the release or debug APK from [GitHub Releases](https://github.com/limnop/uk
 
 [Read the 2.8.0 release notes](doc/releases/v2.8.0.md) · [2.7.0 release notes](doc/releases/v2.7.0.md)
 
+### UKB Aster · Build 001 (development)
+
+Aster has not been released. To try this branch, run `./gradlew assembleDebug` and install `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`. The download link above points to the latest published version.
+
+- Fresh installs include US QWERTY and Pinyin. Swipe up on Space to switch. The portrait key area includes a plain number row and defaults to 25% of screen height. Upgrades preserve existing preferences.
+- Keep typing after punctuation in Pinyin. For example, compose `nihao，shijie` and select 「你好，世界」 together or choose each segment separately.
+- Try themes while typing. Monet supports system, preset and custom colors. Apply patterns or images to all keys, a group or an individual key. These overrides survive theme changes.
+- Paste the [example manifest](doc/aster-example.toml) into Settings → Settings manifest and review changes before applying. Unspecified settings stay unchanged.
+
+[Development notes](doc/releases/vAster-001.md) · [Next milestone — performance](doc/performance.md)
+
 ### Features in this fork
 
-- Browse themes by category under Settings → Style → Theme. The three added themes are Phosphor Terminal, Graphite Minimal, and Frosted Acrylic. The acrylic theme uses translucent layers. [See the theme screenshots](doc/keyboard-themes.png).
+- Browse themes by category under Settings → Theme. The three added themes are Phosphor Terminal, Graphite Minimal, and Frosted Acrylic. The acrylic theme uses translucent layers. [See the theme screenshots](doc/keyboard-themes.png).
 - WowType v0.7.16 Rust pinyin decoding with the full rime-ice lexicon, supplementary characters and word language model, offering sentence candidates, typo correction, fuzzy pinyin, and local learning. Zhuyin retains its existing implementation.
 - Pinyin includes the complete text of the 305 Shijing poems in entries of at least four Han characters. Type the full pinyin to select a clause or punctuated sentence. Bundled software names also match their full spelling or Chinese pinyin, such as `chatgpt` for ChatGPT and `claudecode` for Claude Code.
 - On the pinyin layout, swipe up-left from `x` for `「` and down-right for `」`. Tap the key for `x`.
