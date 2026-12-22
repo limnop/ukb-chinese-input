@@ -47,23 +47,24 @@ public class Theme
 
   public Theme(Context context, AttributeSet attrs)
   {
+    MonetPalette palette = Config.globalConfig().monetPalette;
     getKeyFont(context); // _key_font will be accessed
     TypedArray s = context.getTheme().obtainStyledAttributes(attrs, R.styleable.keyboard, 0, 0);
     hasKeyboardGradient = s.hasValue(R.styleable.keyboard_keyboardGradientStart) && s.hasValue(R.styleable.keyboard_keyboardGradientEnd);
     keyboardGradientStart = s.getColor(R.styleable.keyboard_keyboardGradientStart, 0);
     keyboardGradientEnd = s.getColor(R.styleable.keyboard_keyboardGradientEnd, 0);
-    colorKey = s.getColor(R.styleable.keyboard_colorKey, 0);
-    colorKeyActivated = s.getColor(R.styleable.keyboard_colorKeyActivated, 0);
-    colorKeyAction = s.getColor(R.styleable.keyboard_colorKeyAction, colorKey);
-    colorKeySpaceBar = s.getColor(R.styleable.keyboard_colorKeySpaceBar, colorKey);
+    colorKey = palette != null ? palette.key : s.getColor(R.styleable.keyboard_colorKey, 0);
+    colorKeyActivated = palette != null ? palette.pressed : s.getColor(R.styleable.keyboard_colorKeyActivated, 0);
+    colorKeyAction = palette != null ? palette.action : s.getColor(R.styleable.keyboard_colorKeyAction, colorKey);
+    colorKeySpaceBar = palette != null ? palette.space : s.getColor(R.styleable.keyboard_colorKeySpaceBar, colorKey);
     // colorKeyboard = s.getColor(R.styleable.keyboard_colorKeyboard, 0);
-    colorNavBar = s.getColor(R.styleable.keyboard_navigationBarColor, 0);
+    colorNavBar = palette != null ? palette.surface : s.getColor(R.styleable.keyboard_navigationBarColor, 0);
     isLightNavBar = s.getBoolean(R.styleable.keyboard_windowLightNavigationBar, false);
-    labelColor = s.getColor(R.styleable.keyboard_colorLabel, 0);
-    activatedColor = s.getColor(R.styleable.keyboard_colorLabelActivated, 0);
-    pressedColor = s.getColor(R.styleable.keyboard_colorLabelPressed, labelColor);
-    lockedColor = s.getColor(R.styleable.keyboard_colorLabelLocked, 0);
-    subLabelColor = s.getColor(R.styleable.keyboard_colorSubLabel, 0);
+    labelColor = palette != null ? palette.label : s.getColor(R.styleable.keyboard_colorLabel, 0);
+    activatedColor = palette != null ? palette.accent : s.getColor(R.styleable.keyboard_colorLabelActivated, 0);
+    pressedColor = palette != null ? palette.label : s.getColor(R.styleable.keyboard_colorLabelPressed, labelColor);
+    lockedColor = palette != null ? palette.accent : s.getColor(R.styleable.keyboard_colorLabelLocked, 0);
+    subLabelColor = palette != null ? palette.secondary : s.getColor(R.styleable.keyboard_colorSubLabel, 0);
     secondaryLabelColor = adjustLight(labelColor,
         s.getFloat(R.styleable.keyboard_secondaryDimming, 0.25f));
     greyedLabelColor = adjustLight(labelColor,
@@ -108,6 +109,12 @@ public class Theme
     return _key_font;
   }
 
+  static float rowHeight(int targetHeight, float units, int screenHeight, int referenceRow)
+  {
+    float requested = targetHeight > 0 ? targetHeight / units : referenceRow;
+    return Math.min(requested, (screenHeight - referenceRow) / units);
+  }
+
   public static final class Computed
   {
     public final float vertical_margin;
@@ -128,8 +135,8 @@ public class Theme
     {
       // Make sure that the layout isn't higher than the screen. Take the
       // height of the candidates view into account.
-      row_height = Math.min(config.keyboard_rows_height_pixels,
-          (config.screenHeightPixels - config.keyboard_rows_height_pixels) / layout.keysHeight);
+      row_height = rowHeight(config.portraitKeysHeight, layout.keysHeight,
+          config.screenHeightPixels, config.keyboard_rows_height_pixels);
       vertical_margin = config.key_vertical_margin * row_height;
       horizontal_margin = config.key_horizontal_margin * keyWidth;
       // Add half of the key margin on the left and on the top as it's also

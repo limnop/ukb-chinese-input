@@ -1,0 +1,13 @@
+<LinearLayout android:fitsSystemWindows="false" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+    android:minHeight="72dp" android:paddingStart="22dp" android:paddingEnd="20dp"
+    android:paddingTop="10dp" android:paddingBottom="10dp">
+  <LinearLayout android:fitsSystemWindows="false" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:fitsSystemWindows="false" android:id="@android:id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="18sp" android:textColor="?android:attr/textColorPrimary"/>
+    <TextView android:fitsSystemWindows="false" android:id="@android:id/summary" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:textSize="14sp" android:textColor="?android:attr/textColorSecondary"/>
+  </LinearLayout>
+  <TextView android:fitsSystemWindows="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp"
+      android:text="›" android:textSize="23sp" android:importantForAccessibility="no" android:textColor="?android:attr/textColorSecondary"/>
+</LinearLayout>

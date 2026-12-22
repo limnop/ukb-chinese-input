@@ -11,7 +11,6 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import juloo.keyboard2.*;
 import org.json.JSONException;
@@ -21,7 +20,12 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
 {
   static final String KEY = "layouts";
   static final List<Layout> DEFAULT =
-    Collections.singletonList((Layout)new SystemLayout());
+    Arrays.asList(new NamedLayout("latn_qwerty_us"), new NamedLayout("latn_pinyin_zh"));
+
+  public static void save_defaults(SharedPreferences.Editor editor)
+  {
+    save_to_preferences(editor, DEFAULT);
+  }
   static final ListGroupPreference.Serializer<Layout> SERIALIZER =
     new Serializer();
 

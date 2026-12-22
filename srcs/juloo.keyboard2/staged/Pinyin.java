@@ -28,9 +28,25 @@ public final class Pinyin implements Composer
   private Engine _candidate_engine;
   private List<Composer.Candidate> _candidates;
 
+  private static final java.util.regex.Pattern PUNCTUATION =
+      java.util.regex.Pattern.compile("[\\p{P}\\p{Sm}\\p{Sc}\\p{Sk}&&[^'’]]+");
+
+  public boolean can_buffer_punctuation(String text)
+  {
+    return _keys.length() > 0 && !is_special_mode()
+        && PUNCTUATION.matcher(text).matches();
+  }
+
   @Override public boolean type(String text)
   {
     if (text.isEmpty()) return false;
+    if (can_buffer_punctuation(text))
+    {
+      _keys.insert(_cursor, text);
+      _cursor += text.length();
+      invalidate_candidates();
+      return true;
+    }
     boolean start_prediction = _keys.length() == 0 && text.equals("i");
     String proposed = new StringBuilder(_keys).insert(_cursor, text).toString();
     boolean calculator = proposed.charAt(0) == 'v' || proposed.charAt(0) == 'V';
@@ -106,10 +122,59 @@ public final class Pinyin implements Composer
     _candidate_engine = null;
   }
 
+  // Keep the original key offsets for partial selections. A full first
+  // choice joins the best readings without sending punctuation to the decoder.
+  private List<Composer.Candidate> punctuated_candidates(Engine current, String input)
+  {
+    List<Composer.Candidate> choices = new ArrayList<>();
+    StringBuilder best = new StringBuilder();
+    int start = 0;
+    java.util.regex.Matcher marks = PUNCTUATION.matcher(input);
+    while (start < input.length())
+    {
+      boolean found = marks.find(start);
+      int end = found ? marks.start() : input.length();
+      int next = found ? marks.end() : end;
+      String punctuation = input.substring(end, next);
+      if (end == start)
+      {
+        best.append(punctuation);
+        start = next;
+        continue;
+      }
+      String code = input.substring(start, end);
+      List<Composer.Candidate> words = current.candidates(code, context_tail(_context + best));
+      if (words.isEmpty()) break;
+      Composer.Candidate full = null;
+      boolean firstSegment = choices.isEmpty();
+      for (Composer.Candidate word : words)
+      {
+        boolean complete = word.consumed <= 0 || word.consumed >= code.length();
+        if (complete && full == null) full = word;
+        if (firstSegment)
+          choices.add(new Composer.Candidate(best.toString() + word.text
+              + (complete ? punctuation : ""), word.annotation,
+              complete ? next : start + word.consumed));
+      }
+      if (full == null) break;
+      best.append(full.text).append(punctuation);
+      start = next;
+    }
+    if (start == input.length() && (choices.isEmpty()
+        || !choices.get(0).text.equals(best.toString())))
+      choices.add(0, new Composer.Candidate(best.toString()));
+    return choices;
+  }
+
   private List<Composer.Candidate> decode_candidates(Engine current)
   {
     if (!is_prediction_mode())
-      return current == null ? Collections.emptyList() : current.candidates(normalized_text(), _context);
+    {
+      if (current == null) return Collections.emptyList();
+      String input = normalized_text();
+      return !is_special_mode() && PUNCTUATION.matcher(input).find()
+          ? punctuated_candidates(current, input) : current.candidates(input, _context);
+    }
     String sentence = sentence_context(_context);
     String context = word_context(sentence);
     if (context.isEmpty())
@@ -227,7 +292,8 @@ public final class Pinyin implements Composer
     int consumed = candidate.consumed <= 0 ? _keys.length()
         : Math.min(candidate.consumed, _keys.length());
     Engine current = engine;
-    if (current != null && consumed > 0 && !is_special_mode())
+    if (current != null && consumed > 0 && !is_special_mode()
+        && !PUNCTUATION.matcher(_keys.subSequence(0, consumed)).find())
       current.record_selection(normalized_text().substring(0, consumed), candidate.text, _context);
     invalidate_candidates();
     _predicting = false;

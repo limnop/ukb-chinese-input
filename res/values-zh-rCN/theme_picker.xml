@@ -1,0 +1,6 @@
+<resources>
+  <string name="theme_try">在这里试打</string>
+  <string name="theme_auto">系统取色</string>
+  <string name="theme_hex">自定义颜色</string>
+  <string name="theme_done">完成</string>
+</resources>

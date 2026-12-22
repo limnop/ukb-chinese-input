@@ -268,8 +268,10 @@ emulator for clean-history comparisons. Sample timings are not benchmarks.
 
 1. Check the latest GitHub release and any APKs previously distributed outside
    GitHub. In `build.gradle.kts`, increment `versionCode` past all previously
-   distributed codes. Update `versionName` with the next minor version for
-   features or the next patch version for fixes.
+   distributed codes. Increment `buildNumber` once per numbered build, keeping
+   the same number for rebuilds and both variants. Each generation advances
+   the initial of `flower` by one letter, starting with Aster. Never reset
+   the counter. Build 1 generates `Aster-001` and tag `vAster-001`.
 2. Update the README and write the release notes. Keep the new version and
    notes in the release commit.
 3. Build both APKs from that commit with

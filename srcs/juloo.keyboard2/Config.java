@@ -58,6 +58,7 @@ public final class Config
   public float margin_bottom;
   public int keyboard_rows_height_pixels;
   public int screenHeightPixels;
+  int portraitKeysHeight;
   public float horizontal_margin;
   public float key_vertical_margin;
   public float key_horizontal_margin;
@@ -69,6 +70,8 @@ public final class Config
   public int keyActivatedOpacity; // 0 - 255
   public boolean double_tap_lock_shift;
   public float characterSize; // Ratio
+  MonetPalette monetPalette;
+  private int monetSeed; // Zero uses the platform palette.
   public int theme; // Values are R.style.*
   public boolean autocapitalisation;
   public KeyValue change_method_key_replacement;
@@ -145,11 +148,11 @@ public final class Config
     }
     else
     {
-      keyboardHeightPercent = _prefs.getInt(foldable_unfolded ? "keyboard_height_unfolded" : "keyboard_height", 35);
+      keyboardHeightPercent = _prefs.getInt(foldable_unfolded ? "keyboard_height_unfolded" : "keyboard_height", 25);
     }
     layouts = LayoutsPreference.load_from_preferences(res, _prefs);
     inverse_numpad = _prefs.getString("numpad_layout", "default").equals("low_first");
-    String number_row = _prefs.getString("number_row", "no_number_row");
+    String number_row = _prefs.getString("number_row", "no_symbols");
     add_number_row = !number_row.equals("no_number_row");
     number_row_symbols = number_row.equals("symbols");
     suggestions_enabled = _prefs.getBoolean("suggestions", true);
@@ -163,14 +166,14 @@ public final class Config
     swipe_dist_px = swipe_dist_value / 25.f * swipe_scaling;
     float slider_sensitivity = Float.valueOf(_prefs.getString("slider_sensitivity", "30")) / 100.f;
     slide_step_px = slider_sensitivity * swipe_scaling;
-    keypress_sound = _prefs.getBoolean("keypress_sound", false);
-    vibrate_custom = _prefs.getBoolean("vibrate_custom", false);
-    vibrate_linear = _prefs.getBoolean("vibrate_linear", false);
+    keypress_sound = _prefs.getBoolean("keypress_sound", true);
+    vibrate_custom = _prefs.getBoolean("vibrate_custom", true);
+    vibrate_linear = _prefs.getBoolean("vibrate_linear", true);
     vibrate_duration = _prefs.getInt("vibrate_duration", 20);
     longPressTimeout = _prefs.getInt("longpress_timeout", 600);
     longPressInterval = _prefs.getInt("longpress_interval", 65);
     keyrepeat_enabled = _prefs.getBoolean("keyrepeat_enabled", true);
-    margin_bottom = get_dip_pref_oriented(dm, "margin_bottom", 7, 3);
+    margin_bottom = get_dip_pref_oriented(dm, "margin_bottom", 12, 3);
     key_vertical_margin = get_dip_pref(dm, "key_vertical_margin", 1.5f) / 100;
     key_horizontal_margin = get_dip_pref(dm, "key_horizontal_margin", 2) / 100;
     // Label brightness is used as the alpha channel
@@ -184,7 +187,10 @@ public final class Config
     customBorderRadius = _prefs.getInt("custom_border_radius", 0) / 100.f;
     customBorderLineWidth = get_dip_pref(dm, "custom_border_line_width", 0);
     screenHeightPixels = dm.heightPixels;
-    // Row height is proportional to the screen size.
+    // Only Aster portrait layouts size the whole key area, including added rows.
+    portraitKeysHeight = !orientation_landscape && _prefs.getBoolean("aster_defaults", false)
+        ? Math.round(screenHeightPixels * keyboardHeightPercent / 100f) : 0;
+    // Retain the reference row size for candidates, legacy layouts and landscape.
     // The keyboard is keyboardHeightPercent of the screen height on 16/9
     // screens (or less) and with a 3.95 high layout (in KeyboardData unit)
     float base_height = Math.min(dm.heightPixels, dm.widthPixels * 16.f / 9.f);
@@ -195,8 +201,8 @@ public final class Config
     characterSize =
       _prefs.getFloat("character_size", 1.15f)
       * characterSizeScale;
-    theme = getThemeId(res, _prefs.getString("theme", ""));
-    autocapitalisation = _prefs.getBoolean("autocapitalisation", true);
+    refresh_theme(res);
+    autocapitalisation = _prefs.getBoolean("autocapitalisation", false);
     change_method_key_replacement = get_change_method_key_replacement(_prefs);
     extra_keys_param = ExtraKeysPreference.get_extra_keys(_prefs);
     extra_keys_custom = CustomExtraKeysPreference.get(_prefs);
@@ -262,6 +268,19 @@ public final class Config
 
     float def = orientation_landscape ? def_land : def_port;
     return get_dip_pref(dm, pref_base_name + suffix, def);
+  }
+
+  boolean refresh_theme(Resources res)
+  {
+    int style = getThemeId(res, _prefs.getString("theme", ""));
+    int seed = style == R.style.MonetLight || style == R.style.MonetDark
+        ? _prefs.getInt("monet_seed", 0) : 0;
+    boolean changed = style != theme || seed != monetSeed;
+    theme = style;
+    monetSeed = seed;
+    if (changed)
+      monetPalette = seed == 0 ? null : new MonetPalette(seed, style == R.style.MonetLight);
+    return changed;
   }
 
   public static int getThemeId(Resources res, String theme_name)
@@ -391,37 +410,70 @@ public final class Config
 
   /** Config migrations. */
 
-  private static int CONFIG_VERSION = 4;
+  private static final int CONFIG_VERSION = 6;
+
+  private static void migrate_feedback_and_size(SharedPreferences prefs,
+      SharedPreferences.Editor e, boolean aster)
+  {
+    for (String suffix : new String[]{"", "_unfolded"})
+    {
+      String height = "keyboard_height" + suffix;
+      String bottom = "margin_bottom_portrait" + suffix;
+      if (!prefs.contains(height)) e.putInt(height, aster ? 25 : 35);
+      if (!prefs.contains(bottom)) e.putInt(bottom, aster ? 12 : 7);
+    }
+    for (String key : new String[]{"keypress_sound", "vibrate_custom", "vibrate_linear"})
+      if (!prefs.contains(key)) e.putBoolean(key, aster);
+    if (!prefs.contains("autocapitalisation"))
+      e.putBoolean("autocapitalisation", !aster);
+  }
 
   public static void migrate(SharedPreferences prefs)
   {
     int saved_version = prefs.getInt("version", 0);
     Logs.debug_config_migration(saved_version, CONFIG_VERSION);
-    if (saved_version == CONFIG_VERSION)
+    if (saved_version >= CONFIG_VERSION)
       return;
     SharedPreferences.Editor e = prefs.edit();
     e.putInt("version", CONFIG_VERSION);
-    // Migrations might run on an empty [prefs] for new installs, in this case
-    // they set the default values of complex options.
+    // Direct boot may have written only the storage migration marker.
+    Map<String, ?> entries = prefs.getAll();
+    boolean fresh = saved_version == 0 && (entries.isEmpty()
+        || (entries.size() == 1 && entries.containsKey("need_migration")));
+    boolean aster = fresh || prefs.getBoolean("aster_defaults", false);
+    migrate_feedback_and_size(prefs, e, aster);
+    if (saved_version == 5)
+    {
+      e.apply();
+      return;
+    }
+    e.putBoolean("aster_defaults", fresh);
+    // Pin implicit legacy values before changing the settings UI defaults.
+    if (!prefs.contains("extra_key_alt"))
+      e.putBoolean("extra_key_alt", fresh);
+    if (!prefs.contains("extra_key_compose"))
+      e.putBoolean("extra_key_compose", !fresh);
+    if (fresh)
+      LayoutsPreference.save_defaults(e);
+    else if (!prefs.contains("layouts"))
+    {
+      List<LayoutsPreference.Layout> l = new ArrayList<>();
+      l.add(migrate_layout(prefs.getString("layout", "system")));
+      String second = prefs.getString("second_layout", "none");
+      if (second != null && !second.equals("none"))
+        l.add(migrate_layout(second));
+      String custom = prefs.getString("custom_layout", "");
+      if (custom != null && !custom.isEmpty())
+        l.add(LayoutsPreference.CustomLayout.parse(custom));
+      LayoutsPreference.save_to_preferences(e, l);
+    }
+    Object row = entries.get("number_row");
+    if (!(row instanceof String))
+      e.putString("number_row", fresh || Boolean.TRUE.equals(row) ? "no_symbols" : "no_number_row");
     switch (saved_version)
     {
       case 0:
-        // Primary, secondary and custom layout options are merged into the new
-        // Layouts option. This also sets the default value.
-        List<LayoutsPreference.Layout> l = new ArrayList<LayoutsPreference.Layout>();
-        l.add(migrate_layout(prefs.getString("layout", "system")));
-        String snd_layout = prefs.getString("second_layout", "none");
-        if (snd_layout != null && !snd_layout.equals("none"))
-          l.add(migrate_layout(snd_layout));
-        String custom_layout = prefs.getString("custom_layout", "");
-        if (custom_layout != null && !custom_layout.equals(""))
-          l.add(LayoutsPreference.CustomLayout.parse(custom_layout));
-        LayoutsPreference.save_to_preferences(e, l);
-        // Fallthrough
       case 1:
-        boolean add_number_row = prefs.getBoolean("number_row", false);
-        e.putString("number_row", add_number_row ? "no_symbols" : "no_number_row");
-        // Fallthrough
       case 2:
         if (!prefs.contains("number_entry_layout")) {
           e.putString("number_entry_layout", prefs.getBoolean("pin_entry_enabled", true) ? "pin" : "number");

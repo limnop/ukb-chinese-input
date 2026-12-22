@@ -24,6 +24,8 @@ public class Keyboard2View extends View
   implements View.OnTouchListener, Pointers.IPointerEventHandler
 {
   private KeyboardData _keyboard;
+  private final Keycaps _caps = new Keycaps(this);
+  private boolean _selectingCap;
 
   /** The key holding the shift key is used to set shift state from
       autocapitalisation. */
@@ -181,6 +183,7 @@ public class Keyboard2View extends View
   {
     refresh_keypress_sound();
     _keyboard = kw;
+    _caps.bind(kw);
     _shift_key = _keyboard.findKeyWithValue(KeyValue.SHIFT);
     _compose_key = _keyboard.findKeyWithValue(KeyValue.COMPOSE);
     KeyModifier.set_modmap(_keyboard.modmap);
@@ -271,6 +274,12 @@ public class Keyboard2View extends View
   @Override
   public boolean onTouch(View v, MotionEvent event)
   {
+    if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+    {
+      KeyboardData.Key key = getKeyAtPosition(event.getX(), event.getY());
+      _selectingCap = key != null && KeycapActivity.pick(key);
+    }
+    if (_selectingCap) return true;
     int p;
     switch (event.getActionMasked())
     {
@@ -468,6 +477,7 @@ public class Keyboard2View extends View
               x + keyW / 2f, y + keyH / 2f);
         }
         drawKeyFrame(canvas, x, y, keyW, keyH, tc_key);
+        _caps.draw(canvas, k, _tmpRect, tc_key.border_radius);
         if (k.keys[0] != null)
           drawLabel(canvas, k.keys[0], keyW / 2f + x, y, keyH, isKeyDown, tc_key);
         for (int i = 1; i < 9; i++)
@@ -488,6 +498,7 @@ public class Keyboard2View extends View
   protected void onAttachedToWindow()
   {
     super.onAttachedToWindow();
+    _caps.attach();
     refresh_keypress_sound();
   }
 
@@ -507,6 +518,7 @@ public class Keyboard2View extends View
   {
     release_keypress_sound();
     _presses.clear();
+    _caps.detach();
     super.onDetachedFromWindow();
   }
 

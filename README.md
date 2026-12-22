@@ -116,7 +116,7 @@ env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
 
 构建需要 Android SDK/NDK、Java、Python 3 和 Rust stable（rustup）。首次构建会下载固定版本的雾凇词库和语言模型，并校验模型 SHA-256；后续复用本地缓存。运行 `./gradlew assembleRelease` 构建发行版，签名配置及测试步骤见 [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine)。
 
-发布前在 [build.gradle.kts](build.gradle.kts) 同步更新 `versionName` 和 `versionCode`，其中 `versionCode` 必须大于此前发出的安装包。新功能提高次版本号，修复提高修订号。正式版和调试版从同一提交构建，核对两包版本与签名后，用 `v<versionName>` 标签发布并上传两份 APK。详见[发布步骤](CONTRIBUTING.md#releasing-this-fork)。
+从 **UKB Aster · Build 001** 起，每代按英文字母顺序选花名。每个新编号构建在 [build.gradle.kts](build.gradle.kts) 中递增 `buildNumber`，跨代不重置。`versionName` 自动生成为 `Aster-001` 这样的名称，`versionCode` 单独递增并高于此前发出的安装包。正式版和调试版从同一提交构建，核对两包版本与签名后，用 `v<versionName>` 标签发布并上传两份 APK。详见[发布步骤](CONTRIBUTING.md#releasing-this-fork)。
 
 ### 上游署名与许可证
 

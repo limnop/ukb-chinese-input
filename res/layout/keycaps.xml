@@ -1,0 +1,19 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+  <LinearLayout android:fitsSystemWindows="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+    <EditText android:id="@+id/cap_test" android:layout_width="match_parent" android:layout_height="48dp" android:singleLine="true" android:hint="@string/cap_try" android:imeOptions="flagNoExtractUi|actionNone"/>
+    <TextView android:fitsSystemWindows="false" android:id="@+id/cap_target" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="17sp" android:textColor="?android:attr/colorAccent" android:paddingTop="8dp"/>
+    <HorizontalScrollView android:fitsSystemWindows="false" android:scrollbars="none" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <LinearLayout android:fitsSystemWindows="false" android:id="@+id/cap_groups" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+    <HorizontalScrollView android:fitsSystemWindows="false" android:scrollbars="none" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <LinearLayout android:fitsSystemWindows="false" android:id="@+id/cap_patterns" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+    <TextView android:fitsSystemWindows="false" android:id="@+id/cap_alpha" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="10dp"/>
+    <SeekBar android:id="@+id/cap_strength" android:layout_width="match_parent" android:layout_height="44dp" android:max="65" android:contentDescription="@string/cap_strength"/>
+    <LinearLayout android:fitsSystemWindows="false" android:layout_width="match_parent" android:layout_height="wrap_content">
+      <Button android:id="@+id/cap_import" android:text="@string/cap_photo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+      <Button android:id="@+id/cap_reset" android:text="@string/cap_reset" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+    </LinearLayout>
+    <TextView android:fitsSystemWindows="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/cap_note" android:paddingTop="6dp"/>
+  </LinearLayout>
+</ScrollView>

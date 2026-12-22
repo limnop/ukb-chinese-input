@@ -46,6 +46,34 @@ public class PinyinTest
     assertEquals("Xi'An", p.text());
     assertEquals(5, p.cursor());
   }
+  @Test public void punctuationStaysWithTheReadingUntilSelection()
+  {
+    Pinyin p = typed("xian");
+    assertTrue(p.type("，"));
+    assertTrue(p.type("xian"));
+    assertTrue(p.type("？！"));
+    assertEquals("xian，xian？！", p.text());
+    List<Composer.Candidate> words = p.candidates();
+    assertEquals("西安，西安？！", words.get(0).text);
+    assertEquals("西安，", words.get(1).text);
+    assertEquals("xian？！", p.accept(words.get(1)));
+    assertEquals("西安？！", p.candidates().get(0).text);
+    assertEquals("", p.accept(p.candidates().get(0)));
+    assertNull(decoder.learnedInput);
+    assertFalse(p.type("。"));
+  }
+
+  @Test public void punctuationCanBeEditedInPlace()
+  {
+    Pinyin p = typed("xianxian");
+    p.move_cursor(-4);
+    assertTrue(p.type("…"));
+    assertEquals("西安…西安", p.candidates().get(0).text);
+    assertTrue(p.backspace());
+    assertEquals("xianxian", p.text());
+    assertSame(decoder.results, p.candidates());
+  }
+
   @Test public void unavailableEngineHasNoLegacyCandidates()
   {
     Pinyin.engine = null;

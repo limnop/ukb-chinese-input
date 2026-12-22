@@ -200,6 +200,13 @@ public class Keyboard2 extends InputMethodService
   private void create_keyboard_view()
   {
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
+    if (_config.monetPalette != null)
+    {
+      int surface = _config.monetPalette.surface;
+      _keyboard_container_view.setBackgroundColor(surface);
+      _keyboard_container_view.findViewById(R.id.candidates_composing).setBackgroundColor(surface);
+      _keyboard_container_view.findViewById(R.id.candidates_grid).setBackgroundColor(surface);
+    }
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
   }
@@ -274,6 +281,15 @@ public class Keyboard2 extends InputMethodService
     update_floating_candidates();
   }
 
+  private void replace_theme_views()
+  {
+    close_physical_emoji();
+    create_keyboard_view();
+    _emojiPane = null;
+    _clipboard_pane = null;
+    setInputView(_keyboard_container_view);
+  }
+
   /** Might re-create the keyboard view. [_keyboard_layout_view.setKeyboard()] and
       [setInputView()] must be called soon after. */
   private void refresh_config()
@@ -281,19 +297,17 @@ public class Keyboard2 extends InputMethodService
     int prev_theme = _config.theme;
     _config.refresh(getResources(), _foldStateTracker.isUnfolded(), _dictionaries);
     refresh_current_dictionary();
-    // Refreshing the theme config requires re-creating the views
     if (prev_theme != _config.theme)
-    {
-      close_physical_emoji();
-      create_keyboard_view();
-      _emojiPane = null;
-      _clipboard_pane = null;
-      setInputView(_keyboard_container_view);
-    }
+      replace_theme_views();
     if (_emojiPane != null)
       emojiGrid().setColumns(_physical_emoji_open
           ? _config.emoji_columns_physical : _config.emoji_columns_virtual);
-    // Set keyboard background opacity
+    refresh_opacity();
+    _keyboard_layout_view.reset();
+  }
+
+  private void refresh_opacity()
+  {
     if (_floating_candidates != null)
       _floating_candidates.set_opacity(_config.keyboardOpacity);
     else
@@ -302,7 +316,6 @@ public class Keyboard2 extends InputMethodService
       bg.setAlpha(_config.keyboardOpacity);
       _keyboard_container_view.setBackground(bg);
     }
-    _keyboard_layout_view.reset();
   }
 
   private KeyboardData refresh_special_layout()
@@ -578,6 +591,16 @@ public class Keyboard2 extends InputMethodService
     /* The rubytext toggle redraws the candidates itself. Reloading everything
        for its preference would clear the row and refill it, which blanks it
        for a frame at the instant of the tap. */
+    if ("theme".equals(_key) || "monet_seed".equals(_key))
+    {
+      if (_config.refresh_theme(getResources()))
+      {
+        replace_theme_views();
+        refresh_opacity();
+        apply_current_layout();
+      }
+      return;
+    }
     if (Config.is_annotations_pref(_key))
       return;
     refresh_config();
@@ -608,6 +631,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public boolean onEvaluateInputViewShown()
   {
+    if (theme_preview()) return true;
     if (physical_mode_selected())
       return physical_candidates_enabled();
     // Since Android 16, this method returns [false] for unknown reasons.
@@ -626,13 +650,22 @@ public class Keyboard2 extends InputMethodService
   @Override
   public boolean onShowInputRequested(int flags, boolean configChange)
   {
+    if (theme_preview()) return true;
     if (physical_mode_selected())
       return physical_candidates_enabled();
     return super.onShowInputRequested(flags, configChange);
   }
 
+  private boolean theme_preview()
+  {
+    EditorInfo info = getCurrentInputEditorInfo();
+    return info != null && getPackageName().equals(info.packageName)
+        && (info.fieldId == R.id.theme_test || info.fieldId == R.id.monet_hex || info.fieldId == R.id.cap_test);
+  }
+
   private boolean physical_mode_selected()
   {
+    if (theme_preview()) return false;
     Configuration config = getResources().getConfiguration();
     return _config != null && "compose".equals(_config.physical_keyboard_behavior)
       && config.keyboard == Configuration.KEYBOARD_QWERTY

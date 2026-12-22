@@ -237,6 +237,15 @@ public final class KeyEventHandler
       return true;
     }
     String punctuation = physical_chinese_punctuation(c);
+    if (composing && _composer instanceof Pinyin && c > 0 && c <= Character.MAX_VALUE)
+    {
+      String mark = punctuation != null ? punctuation : String.valueOf((char)c);
+      if (((Pinyin)_composer).can_buffer_punctuation(mark))
+      {
+        send_text(mark);
+        return true;
+      }
+    }
     if (punctuation != null)
     {
       if (composing && !is_predicting())

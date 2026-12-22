@@ -1,0 +1,24 @@
+# UKB Aster
+version = 1
+
+[layout]
+layouts = ["latn_qwerty_us", "latn_pinyin_zh"]
+number_row = "no_symbols"
+
+[keys]
+alt = true
+arrows_center = false
+
+[typing]
+auto_capitalization = false
+
+[feedback]
+sound = true
+custom_vibration = true
+linear = true
+
+[appearance]
+height_portrait = 25
+margin_bottom_portrait = 12
+# theme = "monet"
+# monet_seed = "#4268EF"

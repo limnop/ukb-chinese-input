@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:fitsSystemWindows="false" android:paddingStart="22dp" android:paddingEnd="22dp"
+    android:paddingTop="20dp" android:paddingBottom="8dp" android:fontFamily="sans-serif-medium"
+    android:textSize="14sp" android:textColor="?android:attr/colorAccent"/>

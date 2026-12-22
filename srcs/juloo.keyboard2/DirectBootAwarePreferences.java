@@ -91,6 +91,8 @@ public final class DirectBootAwarePreferences
       // Device is locked, migrate later.
       return;
     }
+    // Materialize historical defaults before merging into a pre-unlock copy.
+    Config.migrate(prefs);
     prefs.edit().putBoolean("need_migration", false).apply();
     copy_shared_preferences(prefs, protected_prefs);
   }

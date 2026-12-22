@@ -20,8 +20,11 @@ android {
     applicationId = "juloo.keyboard2"
     minSdk = 21
     targetSdk { version = release(36) }
-    versionCode = 71
-    versionName = "2.8.0"
+    // A numbered build is shared by debug and release, including rebuilds.
+    val flower = "Aster"
+    val buildNumber = 1
+    versionCode = 72
+    versionName = "$flower-${buildNumber.toString().padStart(3, '0')}"
   }
 
   sourceSets {
