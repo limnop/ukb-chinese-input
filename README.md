@@ -6,31 +6,32 @@
 
 ### 下载与安装
 
-从 [GitHub 发行版](https://github.com/limnop/ukb-chinese-input/releases/latest) 下载 APK，支持 Android 5.0 及以上系统。
+[下载最新版](https://github.com/limnop/ukb-chinese-input/releases/latest) · [Aster-006 发行说明](https://github.com/limnop/ukb-chinese-input/releases/tag/vAster-006) · [全部版本](https://github.com/limnop/ukb-chinese-input/releases)
 
-[查看 2.8.0 更新说明](doc/releases/v2.8.0.md) · [2.7.0 更新说明](doc/releases/v2.7.0.md)
+支持 Android 5.0 及以上系统。日常使用请选择正式版。
 
-| 安装包 | 用途 | Android 包名 |
+| Aster-006 安装包 | 用途 | Android 包名 |
 | --- | --- | --- |
-| `*-release.apk` | 日常使用，可覆盖安装同签名的旧版 | `juloo.keyboard2` |
-| `*-debug.apk` | 测试与排查，可和正式版并装 | `juloo.keyboard2.debug` |
+| [正式版 APK](https://github.com/limnop/ukb-chinese-input/releases/download/vAster-006/ukb-chinese-input-Aster-006-release.apk) | 可覆盖安装同签名的旧版 | `juloo.keyboard2` |
+| [调试版 APK](https://github.com/limnop/ukb-chinese-input/releases/download/vAster-006/ukb-chinese-input-Aster-006-debug.apk) | 用于测试与排查，可与正式版并装 | `juloo.keyboard2.debug` |
 
-安装后打开应用，点击「启用键盘」和「选择键盘」，然后在「在此试用」文本框检查输入。需要使用中文软键盘时，在「设置 → 布局」中添加拼音或注音布局。若 Android 提示签名不同，先备份需要保留的数据，再考虑卸载冲突版本或使用可并装的调试版。
+安装后打开应用，依次点击「启用键盘」和「选择键盘」，然后在「在此试用」文本框检查输入。全新安装默认提供美式 QWERTY 和拼音，沿空格键上滑即可切换。升级会保留已有布局，可在「设置 → 布局」中添加拼音或注音。
 
-### UKB Aster · Build 005（开发版）
+若 Android 提示签名不同，先备份需要保留的数据，再考虑卸载冲突版本或使用可并装的调试版。
 
-Aster 尚未正式发布。要试用本分支，运行 `./gradlew assembleDebug`，安装 `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`。上方发行版下载入口仍指向已发布版本。
+### UKB Aster · Build 006
 
+- **面板高度（006）** 表情和剪贴板面板的控制键保持单行高度。
 - **中英文混输（005）** 在拼音布局连续输入 `nihaoAIzhongguo`，按空格即可上屏「你好AI中国」。也可以用反引号包住任意英文，详见[混输示例](#中英文混输)。
 - **滑动防误触（004）** 在「设置 → 拼音输入」调整。默认开启，强度 50%。连续敲击或两根拇指同时按住字母键时，轻微拖动更不容易触发符号。停顿 350 毫秒恢复常规距离，设为 0 可关闭保护。英文布局、空格和退格手势不受影响。
 - **声音与振动（003）** 按键音量、振动强度、时长可独立调整，默认值为 45%、60% 和 20 毫秒。开启「随打字速度调整振动」后，快打时振动变短，支持振幅控制的设备上也会变轻。动态振动默认关闭。
 - **离线输入（002）** 移除了上游词典、下载功能、联网和开机广播权限。中文候选仍由本地引擎提供，英文和其他语言保留键盘布局，可直接输入。
-- **首次使用**：默认提供美式 QWERTY 和拼音布局，沿空格键上滑切换。竖屏按键区默认占屏高 25%，含纯数字行。升级会保留已有偏好。
+- **默认布局（001）** 竖屏按键区默认占屏高 25%，含纯数字行。
 - **连续组词**：输入 `nihao，shijie` 时，逗号在组词区分隔拼音。可继续编辑、分段选词，或选中整句「你好，世界」。
 - **外观**：在「设置 → 主题」连续换肤并试打。莫奈支持系统取色、预设色和自定义色。在「键帽花纹」选择全局、分组或单键图案，支持导入图片。换主题保留花纹。
 - **配置**：将[示例清单](doc/aster-example.toml)粘贴到「设置 → 设置清单」，检查差异后应用。未声明的设置保持不变。详见[格式与可用选项](doc/settings-manifest.md)。
 
-[Build 001 说明](doc/releases/vAster-001.md) · [下一阶段：性能优化](doc/performance.md)
+[Aster-001 发行说明](https://github.com/limnop/ukb-chinese-input/releases/tag/vAster-001) · [2.8.0 更新说明](doc/releases/v2.8.0.md) · [2.7.0 更新说明](doc/releases/v2.7.0.md) · [性能优化计划](doc/performance.md)
 
 ### 中英文混输
 
@@ -142,7 +143,7 @@ env SDL_VIDEO_DRIVER=x11 SDL_IM_MODULE=none XMODIFIERS=@im=none \
 
 2.7.0 已验证候选栏随文字伸缩、跟随光标及在屏幕底部翻到光标上方，以及中英文布局切换 Emoji 时的高度。2.4.0 的模拟器验证覆盖实体键盘的复制、粘贴、角引号和悬浮表情选择，以及远端文本下载和本地剪贴板回退。此前还验证了通用 Emoji 字形和变体、四个平台在测试输入框中的原生表情分类和短码提交，以及文本密码键盘。拼音的候选、整句、纠错、部分选词、退格、数据更新及精确匹配的验证结果见[移植与验证报告](doc/WOWTYPE_PORTING_REPORT.md)。载入完整拼音数据后，进程在 x86_64 模拟器中的 PSS 约为 458 MiB。整体输入质量仍待与上游做系统对比，内存、首次加载和分段组词学习仍有优化空间。
 
-构建需要 Android SDK/NDK、Java、Python 3 和 Rust stable（rustup）。首次构建会下载固定版本的雾凇词库和语言模型，并校验模型 SHA-256；后续复用本地缓存。运行 `./gradlew assembleRelease` 构建发行版，签名配置及测试步骤见 [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine)。
+构建需要 Android SDK/NDK、Java、Python 3 和 Rust stable（rustup）。首次构建会下载固定版本的雾凇词库和语言模型，并校验模型 SHA-256；后续复用本地缓存。运行 `./gradlew assembleDebug` 构建调试版，或运行 `./gradlew assembleRelease` 构建发行版。签名配置及测试步骤见 [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine)。
 
 从 **UKB Aster · Build 001** 起，每代按英文字母顺序选花名。每个新编号构建在 [build.gradle.kts](build.gradle.kts) 中递增 `buildNumber`，跨代不重置。`versionName` 自动生成为 `Aster-001` 这样的名称，`versionCode` 单独递增并高于此前发出的安装包。正式版和调试版从同一提交构建，核对两包版本与签名后，用 `v<versionName>` 标签发布并上传两份 APK。详见[发布步骤](CONTRIBUTING.md#releasing-this-fork)。
 
@@ -156,24 +157,30 @@ This is a fork of [Unexpected Keyboard](https://github.com/bqv/Unexpected-Keyboa
 
 ### Download and install
 
-Get the release or debug APK from [GitHub Releases](https://github.com/limnop/ukb-chinese-input/releases/latest). The keyboard supports Android 5.0 and later. Use the release APK for daily typing. The debug APK has a separate Android application ID and can be installed alongside it. Open the app to enable and select the keyboard, then add a Pinyin or Zhuyin layout in settings.
+[Download the latest release](https://github.com/limnop/ukb-chinese-input/releases/latest) · [Aster-006 release notes](https://github.com/limnop/ukb-chinese-input/releases/tag/vAster-006) · [All releases](https://github.com/limnop/ukb-chinese-input/releases)
 
-[Read the 2.8.0 release notes](doc/releases/v2.8.0.md) · [2.7.0 release notes](doc/releases/v2.7.0.md)
+The keyboard supports Android 5.0 and later. Use the release APK for daily typing.
 
-### UKB Aster · Build 005 (development)
+| Aster-006 download | Use | Android application ID |
+| --- | --- | --- |
+| [Release APK](https://github.com/limnop/ukb-chinese-input/releases/download/vAster-006/ukb-chinese-input-Aster-006-release.apk) | Upgrades earlier versions signed with the same key | `juloo.keyboard2` |
+| [Debug APK](https://github.com/limnop/ukb-chinese-input/releases/download/vAster-006/ukb-chinese-input-Aster-006-debug.apk) | For testing alongside the release build | `juloo.keyboard2.debug` |
 
-Aster has not been released. To try this branch, run `./gradlew assembleDebug` and install `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`. The download link above points to the latest published version.
+Open the app to enable and select the keyboard. Fresh installs include US QWERTY and Pinyin. Swipe up on Space to switch between them. Upgrades keep existing layouts. Add Pinyin or Zhuyin under Settings → Layouts as needed.
 
+### UKB Aster · Build 006
+
+- **Panel height (006)** keeps the controls in the emoji and clipboard panels one row tall.
 - **Mixed Chinese and English (005)** lets you type `nihaoAIzhongguo` in Pinyin and press Space for 你好AI中国. Use backticks for arbitrary text. See [mixed input examples](#mixed-chinese-and-english).
 - **Swipe protection (004)** is on at 50% under Settings → Pinyin input. It filters small drags on letter keys during rapid or overlapping taps. Pause for 350 ms to restore the usual swipe distance or set strength to zero to disable it. English layouts, Space and Backspace gestures are unchanged.
 - **Sound and vibration (003)** has separate controls for volume (45%), strength (60%) and duration (20 ms). Optional adaptive vibration shortens pulses during fast typing and reduces their strength on supported devices. It is off by default.
 - Build 002 removes upstream dictionaries, downloads, and the Internet and boot broadcast permissions. Chinese candidates still work offline. English and other layouts remain available for direct typing.
-- Fresh installs include US QWERTY and Pinyin. Swipe up on Space to switch. The portrait key area includes a plain number row and defaults to 25% of screen height. Upgrades preserve existing preferences.
+- **Default layout (001)** includes a plain number row. In portrait mode, the keys occupy 25% of the screen height by default.
 - Keep typing after punctuation in Pinyin. For example, compose `nihao，shijie` and select 「你好，世界」 together or choose each segment separately.
 - Try themes while typing. Monet supports system, preset and custom colors. Apply patterns or images to all keys, a group or an individual key. These overrides survive theme changes.
 - Paste the [example manifest](doc/aster-example.toml) into Settings → Settings manifest and review changes before applying. Unspecified settings stay unchanged.
 
-[Build 001 notes](doc/releases/vAster-001.md) · [Next milestone — performance](doc/performance.md)
+[Aster-001 release notes](https://github.com/limnop/ukb-chinese-input/releases/tag/vAster-001) · [2.8.0 release notes](doc/releases/v2.8.0.md) · [2.7.0 release notes](doc/releases/v2.7.0.md) · [Performance plan](doc/performance.md)
 
 ### Mixed Chinese and English
 
@@ -282,7 +289,7 @@ Pinyin now uses [WowType](https://github.com/Gloridust/WowType) exclusively, wit
 
 Emulator checks for 2.7.0 covered content-based candidate widths, placement below and above the caret, and emoji panel height in Chinese and English layouts. Checks for 2.4.0 covered physical-keyboard copy, paste, corner quotes, and the floating emoji picker, including remote text downloads and local clipboard fallback. Earlier checks covered Unicode emoji rendering and variants, native emoji categories and code insertion in test editors for all four apps, and the text password keyboard. The [porting and validation report](doc/WOWTYPE_PORTING_REPORT.md) covers pinyin candidates, sentences, typo correction, partial selection, backspace, data upgrades and exact matches. With the full pinyin data loaded, process PSS was about 458 MiB on the x86_64 emulator. A systematic comparison with upstream is pending. Memory use, initial loading and learning phrases across partial selections still need work.
 
-Builds require the Android SDK/NDK, Java, Python 3 and stable Rust via rustup. The first build downloads pinned dictionary/model inputs and verifies the model SHA-256; later builds reuse the local cache. Run `./gradlew assembleRelease` for a release build. See [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine) for signing and test instructions.
+Builds require the Android SDK/NDK, Java, Python 3 and stable Rust via rustup. The first build downloads pinned dictionary/model inputs and verifies the model SHA-256; later builds reuse the local cache. Run `./gradlew assembleDebug` for a debug build or `./gradlew assembleRelease` for a release build. See [CONTRIBUTING.md](CONTRIBUTING.md#building-the-wowtype-pinyin-engine) for signing and test instructions.
 
 ### Upstream credit and license
 
