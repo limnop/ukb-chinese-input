@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">بزرگسازی خودکار</string>
     <string name="pref_autocapitalisation_summary">در شروع جملات دگرساز را فشار دهید</string>
     <string name="pref_vibrate_custom">لرزش سفارشی</string>
-    <string name="pref_vibrate_duration_title">شدت لرزش</string>
+    <string name="pref_vibrate_strength">شدت لرزش</string>
     <string name="pref_category_style">سبک</string>
     <string name="pref_margin_bottom_title">حاشیه پایین</string>
     <string name="pref_keyboard_height_title">ارتفاع صفحه کلید</string>

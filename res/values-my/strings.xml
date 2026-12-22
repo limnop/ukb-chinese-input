@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">အလိုအလျောက် စာလုံးအကြီးပြောင်းလဲပါ</string>
     <string name="pref_autocapitalisation_summary">စာကြောင်းတကြောင်းဧ။်အစတွင် Shift ခလုတ်ကိုဖိပါ</string>
     <string name="pref_vibrate_custom">မိမိစိတ်ကြိုက်တုန်ခါမှု</string>
-    <string name="pref_vibrate_duration_title">တုန်ခါခြင်းပြင်းထန်မှုချိန်ညှိရန်</string>
+    <string name="pref_vibrate_strength">တုန်ခါခြင်းပြင်းထန်မှုချိန်ညှိရန်</string>
     <string name="pref_category_style">ပုံသဏ္ဍာန်</string>
     <string name="pref_margin_bottom_title">အနားသတ်မျဉ်းဘောင်အောက်ဖက်</string>
     <string name="pref_keyboard_height_title">ကီးဘုတ်အနိမ့်မြင့်</string>

@@ -17,17 +17,33 @@
 
 安装后打开应用，点击「启用键盘」和「选择键盘」，然后在「在此试用」文本框检查输入。需要使用中文软键盘时，在「设置 → 布局」中添加拼音或注音布局。若 Android 提示签名不同，先备份需要保留的数据，再考虑卸载冲突版本或使用可并装的调试版。
 
-### UKB Aster · Build 002（开发版）
+### UKB Aster · Build 005（开发版）
 
 Aster 尚未正式发布。要试用本分支，运行 `./gradlew assembleDebug`，安装 `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`。上方发行版下载入口仍指向已发布版本。
-- **离线输入**：Build 002 移除了上游词典、下载功能、联网和开机广播权限。中文候选仍由本地引擎提供，英文和其他语言保留键盘布局，可直接输入。
 
+- **中英文混输（005）** 在拼音布局连续输入 `nihaoAIzhongguo`，按空格即可上屏「你好AI中国」。也可以用反引号包住任意英文，详见[混输示例](#中英文混输)。
+- **滑动防误触（004）** 在「设置 → 拼音输入」调整。默认开启，强度 50%。连续敲击或两根拇指同时按住字母键时，轻微拖动更不容易触发符号。停顿 350 毫秒恢复常规距离，设为 0 可关闭保护。英文布局、空格和退格手势不受影响。
+- **声音与振动（003）** 按键音量、振动强度、时长可独立调整，默认值为 45%、60% 和 20 毫秒。开启「随打字速度调整振动」后，快打时振动变短，支持振幅控制的设备上也会变轻。动态振动默认关闭。
+- **离线输入（002）** 移除了上游词典、下载功能、联网和开机广播权限。中文候选仍由本地引擎提供，英文和其他语言保留键盘布局，可直接输入。
 - **首次使用**：默认提供美式 QWERTY 和拼音布局，沿空格键上滑切换。竖屏按键区默认占屏高 25%，含纯数字行。升级会保留已有偏好。
 - **连续组词**：输入 `nihao，shijie` 时，逗号在组词区分隔拼音。可继续编辑、分段选词，或选中整句「你好，世界」。
 - **外观**：在「设置 → 主题」连续换肤并试打。莫奈支持系统取色、预设色和自定义色。在「键帽花纹」选择全局、分组或单键图案，支持导入图片。换主题保留花纹。
 - **配置**：将[示例清单](doc/aster-example.toml)粘贴到「设置 → 设置清单」，检查差异后应用。未声明的设置保持不变。详见[格式与可用选项](doc/settings-manifest.md)。
 
 [Build 001 说明](doc/releases/vAster-001.md) · [下一阶段：性能优化](doc/performance.md)
+
+### 中英文混输
+
+拼音布局和实体键盘中文模式都支持混输。输入常见英文或连续两个以上大写字母时，键盘会尝试保留英文片段，前后仍按拼音组词。识别使用本地内置词表。自动识别有歧义时，可以改选原来的中文候选。小写 `ai` 仍走拼音，完整的软件名快捷词如 `chatgpt` 仍优先显示 ChatGPT。
+
+| 输入 | 选择首个候选 |
+|---|---|
+| `nihaoGitHub` | 你好GitHub |
+| `nihaohello` | 你好hello |
+| `nihaoAIzhongguo` | 你好AI中国 |
+| `` nihao，`Test v2.0` `` | 你好，Test v2.0 |
+
+遇到生僻词、版本号或一整段英文时，从拼音键盘的 `a` 向右上滑出反引号，输入原文，再滑一次反引号结束。两枚反引号之间的数字和空格直接写入组词区。闭合后按空格或点候选即可上屏，反引号会去掉。按回车会保留整串原始输入，包括反引号。
 
 ### 本分支功能
 
@@ -144,17 +160,33 @@ Get the release or debug APK from [GitHub Releases](https://github.com/limnop/uk
 
 [Read the 2.8.0 release notes](doc/releases/v2.8.0.md) · [2.7.0 release notes](doc/releases/v2.7.0.md)
 
-### UKB Aster · Build 002 (development)
+### UKB Aster · Build 005 (development)
 
 Aster has not been released. To try this branch, run `./gradlew assembleDebug` and install `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`. The download link above points to the latest published version.
-- Build 002 removes upstream dictionaries, downloads, and the Internet and boot broadcast permissions. Chinese candidates still work offline. English and other layouts remain available for direct typing.
 
+- **Mixed Chinese and English (005)** lets you type `nihaoAIzhongguo` in Pinyin and press Space for 你好AI中国. Use backticks for arbitrary text. See [mixed input examples](#mixed-chinese-and-english).
+- **Swipe protection (004)** is on at 50% under Settings → Pinyin input. It filters small drags on letter keys during rapid or overlapping taps. Pause for 350 ms to restore the usual swipe distance or set strength to zero to disable it. English layouts, Space and Backspace gestures are unchanged.
+- **Sound and vibration (003)** has separate controls for volume (45%), strength (60%) and duration (20 ms). Optional adaptive vibration shortens pulses during fast typing and reduces their strength on supported devices. It is off by default.
+- Build 002 removes upstream dictionaries, downloads, and the Internet and boot broadcast permissions. Chinese candidates still work offline. English and other layouts remain available for direct typing.
 - Fresh installs include US QWERTY and Pinyin. Swipe up on Space to switch. The portrait key area includes a plain number row and defaults to 25% of screen height. Upgrades preserve existing preferences.
 - Keep typing after punctuation in Pinyin. For example, compose `nihao，shijie` and select 「你好，世界」 together or choose each segment separately.
 - Try themes while typing. Monet supports system, preset and custom colors. Apply patterns or images to all keys, a group or an individual key. These overrides survive theme changes.
 - Paste the [example manifest](doc/aster-example.toml) into Settings → Settings manifest and review changes before applying. Unspecified settings stay unchanged.
 
 [Build 001 notes](doc/releases/vAster-001.md) · [Next milestone — performance](doc/performance.md)
+
+### Mixed Chinese and English
+
+In the Pinyin layout or Chinese mode on a physical keyboard, type Pinyin around common English words or runs of two or more capital letters. Matching uses a small offline list. You can still choose a Chinese reading if automatic matching guesses wrong. Lowercase `ai` stays Pinyin and standalone shortcuts such as `chatgpt` still offer ChatGPT first.
+
+| Type | First candidate |
+|---|---|
+| `nihaoGitHub` | 你好GitHub |
+| `nihaohello` | 你好hello |
+| `nihaoAIzhongguo` | 你好AI中国 |
+| `` nihao，`Test v2.0` `` | 你好，Test v2.0 |
+
+For arbitrary names, versions or phrases, swipe up-right from `a` to insert a backtick before and after the text. Inside the pair, digits and spaces are literal. After closing the pair, press Space or tap a candidate to commit without the backticks. Enter commits the raw input including the backticks.
 
 ### Features in this fork
 

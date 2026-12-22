@@ -44,6 +44,17 @@ public class Smoke extends Instrumentation {
     Composer.Candidate whole=null; for(Composer.Candidate c:cs) if(c.consumed==0){whole=c;break;}
     if(whole==null || !p.accept(whole).isEmpty()) throw new AssertionError("Whole commit failed");
    }
+   for (String[] sample : new String[][]{
+       {"nihaoGitHub", "你好GitHub"}, {"nihaoAIzhongguo", "你好AI中国"}, {"nihaoAI", "你好AI"},
+       {"nihao，`Test v2.0`", "你好，Test v2.0"}, {"nihaohello", "你好hello"}}) {
+    Pinyin mixed = new Pinyin();
+    for (char ch : sample[0].toCharArray())
+     if (!mixed.type(String.valueOf(ch))) throw new AssertionError("Rejected " + ch);
+    Composer.Candidate first = mixed.candidates().get(0);
+    if (!sample[1].equals(first.text) || !mixed.accept(first).isEmpty())
+     throw new AssertionError(sample[0] + " -> " + first.text);
+    log.append("mixed " + sample[0] + " -> " + first.text + "\n");
+   }
    Pinyin p=new Pinyin();p.type("nihaozhongguo");
    boolean partial=false;
    for(Composer.Candidate c:p.candidates()) if(c.consumed>0){String rest=p.accept(c); if(rest.isEmpty()||p.candidates().isEmpty())throw new AssertionError("Partial commit failed");partial=true;log.append("partial="+c.text+" remaining="+rest+"\n");break;}

@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">Kapitalisasi otomatis</string>
     <string name="pref_autocapitalisation_summary">Tekan Shift di awal kalimat</string>
     <string name="pref_vibrate_custom">Getaran kustom</string>
-    <string name="pref_vibrate_duration_title">Intensitas getaran</string>
+    <string name="pref_vibrate_strength">Intensitas getaran</string>
     <string name="pref_category_style">Gaya</string>
     <string name="pref_margin_bottom_title">Margin bawah</string>
     <string name="pref_keyboard_height_title">Tinggi keyboard</string>

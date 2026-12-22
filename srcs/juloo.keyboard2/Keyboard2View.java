@@ -114,6 +114,7 @@ public class Keyboard2View extends View
 
   private Config _config;
   private KeypressSound _keypress_sound;
+  private final TypingHaptics _typingHaptics = new TypingHaptics();
 
   private float _keyWidth;
   private float _mainLabelSize;
@@ -238,8 +239,13 @@ public class Keyboard2View extends View
     _config.handler.key_down(k, isSwipe);
     invalidate();
     if (_keypress_sound != null && k != null && !isSwipe)
-      _keypress_sound.play(k);
-    vibrate();
+      _keypress_sound.play(k, _config.keypress_volume);
+    float speed = 0f;
+    if (!_config.vibrate_custom || !_config.vibrate_adaptive)
+      _typingHaptics.reset();
+    else if (!isSwipe && k != null)
+      speed = _typingHaptics.tap(android.os.SystemClock.uptimeMillis());
+    VibratorCompat.vibrate(this, _config, speed);
   }
 
   public void onPointerUp(KeyValue k, Pointers.Modifiers mods)
@@ -298,7 +304,8 @@ public class Keyboard2View extends View
         if (key != null && !_pointers.isSliding())
         {
           press_key(key, event.getPointerId(p));
-          _pointers.onTouchDown(tx, ty, event.getPointerId(p), key);
+          _pointers.onTouchDown(tx, ty, event.getPointerId(p), key,
+              event.getEventTime(), "pinyin".equals(_keyboard.script));
         }
         break;
       case MotionEvent.ACTION_MOVE:
@@ -504,7 +511,7 @@ public class Keyboard2View extends View
 
   private void refresh_keypress_sound()
   {
-    if (_config.keypress_sound && isAttachedToWindow())
+    if (_config.keypress_sound && _config.keypress_volume > 0 && isAttachedToWindow())
     {
       if (_keypress_sound == null)
         _keypress_sound = new KeypressSound(getContext());
@@ -517,6 +524,7 @@ public class Keyboard2View extends View
   public void onDetachedFromWindow()
   {
     release_keypress_sound();
+    _typingHaptics.reset();
     _presses.clear();
     _caps.detach();
     super.onDetachedFromWindow();

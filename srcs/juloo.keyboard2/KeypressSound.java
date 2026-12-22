@@ -9,7 +9,6 @@ import android.view.KeyEvent;
 /** Short virtual-key sounds decoded when the keyboard view is attached. */
 final class KeypressSound
 {
-  private static final float VOLUME = 0.45f;
   private final SoundPool _pool;
   private final SparseBooleanArray _ready = new SparseBooleanArray();
   private final int _tap, _space, _delete, _enter;
@@ -32,7 +31,7 @@ final class KeypressSound
     _enter = _pool.load(context, R.raw.keypress_enter, 1);
   }
 
-  void play(KeyValue key)
+  void play(KeyValue key, float volume)
   {
     int sample = _tap;
     switch (key.getKind())
@@ -71,7 +70,7 @@ final class KeypressSound
       default: break;
     }
     if (_ready.get(sample))
-      _pool.play(sample, VOLUME, VOLUME, 1, 0, 1f);
+      _pool.play(sample, volume, volume, 1, 0, 1f);
   }
 
   void release()

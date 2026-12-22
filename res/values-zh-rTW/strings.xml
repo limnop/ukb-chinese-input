@@ -35,6 +35,9 @@
     <string name="pref_extra_keys_internal">選取要新增至鍵盤的按鍵</string>
     <string name="pref_pinyin_typo_correction_title">修正拼音輸入錯誤</string>
     <string name="pref_pinyin_typo_correction_summary">允許修正常見的鄰鍵與字母換位錯誤</string>
+    <string name="pref_pinyin_swipe_guard">智慧滑動防誤觸</string>
+    <string name="pref_pinyin_swipe_summary">快速輸入拼音或雙指交替打字時，減少輕微滑動誤觸符號。</string>
+    <string name="pref_pinyin_swipe_strength">防誤觸強度</string>
     <string name="pref_pinyin_fuzzy_title">模糊音</string>
     <string name="pref_pinyin_fuzzy_summary">匹配 z/zh、an/ang 等常見發音組合</string>
     <string name="pref_category_typing">輸入</string>
@@ -61,10 +64,14 @@
     <string name="pref_change_method_key_replacement_e_prev">切換到上一個使用的</string>
     <string name="pref_change_method_key_replacement_e_next">切換到列表中的下一個</string>
     <string name="pref_vibrate_custom">自定震動</string>
+    <string name="pref_keypress_volume">按鍵音量</string>
     <string name="pref_keypress_sound">按鍵音效</string>
-    <string name="pref_vibrate_linear">線性馬達輕觸震動</string>
-    <string name="pref_vibrate_linear_summary">裝置支援時使用短促、力度固定的硬體觸感。將震動長度設為 0 即可關閉。</string>
-    <string name="pref_vibrate_duration_title">震動長度</string>
+    <string name="pref_vibrate_linear">預設參數下優先使用線性馬達輕觸</string>
+    <string name="pref_vibrate_linear_summary">強度 60%、時長 20 毫秒且關閉動態震動時生效。其他設定使用可調震動。</string>
+    <string name="pref_vibrate_adaptive">隨打字速度調整震動</string>
+    <string name="pref_vibrate_adaptive_summary">打字越快，震動越短。裝置支援時，力度也會減輕。</string>
+    <string name="pref_vibrate_strength">震動強度</string>
+    <string name="pref_vibrate_duration_title">震動時長</string>
     <string name="pref_number_entry_title">於輸入數字、日期與電話號碼時的佈局</string>
     <string name="pref_number_entry_layout_pin">純數字</string>
     <string name="pref_number_entry_layout_number">數字鍵盤</string>

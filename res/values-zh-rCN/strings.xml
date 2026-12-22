@@ -40,10 +40,14 @@
     <string name="pref_autocapitalisation_title">句首自动大写</string>
     <string name="pref_autocapitalisation_summary">在句子的开头自动按下Shift</string>
     <string name="pref_vibrate_custom">自定义振动</string>
+    <string name="pref_keypress_volume">按键音量</string>
     <string name="pref_keypress_sound">按键音</string>
-    <string name="pref_vibrate_linear">线性马达轻触振动</string>
-    <string name="pref_vibrate_linear_summary">设备支持时使用短促、力度固定的硬件触感。将振动强度设为 0 可关闭。</string>
-    <string name="pref_vibrate_duration_title">振动强度</string>
+    <string name="pref_vibrate_linear">默认参数下优先使用线性马达轻触</string>
+    <string name="pref_vibrate_linear_summary">强度 60%、时长 20 毫秒且关闭动态振动时生效。其他设置使用可调振动。</string>
+    <string name="pref_vibrate_adaptive">随打字速度调整振动</string>
+    <string name="pref_vibrate_adaptive_summary">打字越快，振动越短。设备支持时，力度也会减轻。</string>
+    <string name="pref_vibrate_strength">振动强度</string>
+    <string name="pref_vibrate_duration_title">振动时长</string>
     <string name="pref_category_style">键盘外观</string>
     <string name="pref_margin_bottom_title">键盘下边距</string>
     <string name="pref_keyboard_height_title">键盘高度</string>
@@ -171,6 +175,9 @@
     <string name="pref_split_layout_wide">在宽屏上</string>
     <string name="pref_pinyin_typo_correction_title">纠正拼音输入错误</string>
     <string name="pref_pinyin_typo_correction_summary">允许纠正常见的邻键和字母换位错误</string>
+    <string name="pref_pinyin_swipe_guard">智能滑动防误触</string>
+    <string name="pref_pinyin_swipe_summary">快速输入拼音或双指交替打字时，减少轻微滑动误触符号。</string>
+    <string name="pref_pinyin_swipe_strength">防误触强度</string>
     <string name="pref_pinyin_fuzzy_title">模糊音</string>
     <string name="pref_pinyin_fuzzy_summary">匹配 z/zh、an/ang 等常见发音组合</string>
     <string name="pref_theme_e_everforestlight">Everforest Light</string>

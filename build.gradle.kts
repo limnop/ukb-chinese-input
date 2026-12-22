@@ -22,8 +22,8 @@ android {
     targetSdk { version = release(36) }
     // A numbered build is shared by debug and release, including rebuilds.
     val flower = "Aster"
-    val buildNumber = 2
-    versionCode = 73
+    val buildNumber = 5
+    versionCode = 76
     versionName = "$flower-${buildNumber.toString().padStart(3, '0')}"
   }
 

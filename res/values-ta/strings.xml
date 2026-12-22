@@ -49,7 +49,7 @@
     <string name="pref_change_method_key_replacement_e_prev">இறுதியில் பயன்படுத்தியதற்கு மாறவும்</string>
     <string name="pref_change_method_key_replacement_e_next">அட்டவணையில் அடுத்ததாக உள்ளவற்றுக்கு மாறவும்</string>
     <string name="pref_vibrate_custom">தனித்துவ அதிர்வு</string>
-    <string name="pref_vibrate_duration_title">அதிர்வுத் தீவிரம்</string>
+    <string name="pref_vibrate_strength">அதிர்வுத் தீவிரம்</string>
     <string name="pref_number_entry_title">எண்கள்,தேதிகள் மற்றும் தொலைபேசி எண்கள் தட்டச்சு செய்யும் போது விசைதளம் அமைப்பு</string>
     <string name="pref_number_entry_layout_pin">தனது அடையாள எண்(த அ எ) உள்ளிடுதல்</string>
     <string name="pref_number_entry_layout_number">எண் பலகை</string>

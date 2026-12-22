@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">Otomatik büyük harf</string>
     <string name="pref_autocapitalisation_summary">Noktadan sonra ve her cümlenin başında büyük harf yapar</string>
     <string name="pref_vibrate_custom">Özel titreşim</string>
-    <string name="pref_vibrate_duration_title">Titreşim yoğunluğu</string>
+    <string name="pref_vibrate_strength">Titreşim yoğunluğu</string>
     <string name="pref_category_style">Tarz</string>
     <string name="pref_margin_bottom_title">Alt boşluk</string>
     <string name="pref_keyboard_height_title">Klavye yüksekliği</string>

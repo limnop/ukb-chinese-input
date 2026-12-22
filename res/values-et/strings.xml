@@ -72,7 +72,7 @@
     <string name="pref_lock_double_tap_title">Suurtähtede lukustuseks topeltklõpsa Shift-klahvi</string>
     <string name="pref_lock_double_tap_summary">Iga muuteklahvi saad lukustada selle allhoidmisega</string>
     <string name="pref_vibrate_custom">Sinu kohendatud klahvivärin</string>
-    <string name="pref_vibrate_duration_title">Värina tugevus</string>
+    <string name="pref_vibrate_strength">Värina tugevus</string>
     <string name="pref_number_entry_title">Paigutus arvude, kuupäevade ja telefoninumbrite sisestamisel</string>
     <string name="pref_number_entry_layout_pin">PIN-koodi sisestus</string>
     <string name="pref_number_entry_layout_number">Numbripaan</string>

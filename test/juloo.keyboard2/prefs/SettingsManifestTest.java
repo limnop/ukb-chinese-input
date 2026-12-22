@@ -45,11 +45,24 @@ public class SettingsManifestTest
     invalid(3, "version=1\n[typing]\nsuggestions=true");
   }
 
+  @Test public void swipeProtectionRequiresValidOptions()
+  {
+    invalid(3, "version=1\n[typing]\npinyin_swipe_strength=101");
+    invalid(3, "version=1\n[typing]\npinyin_swipe_strength=-1");
+    invalid(3, "version=1\n[typing]\npinyin_swipe_guard=1");
+  }
+
   @Test public void exampleUsesRealLayoutsAndStorageKeys() throws Exception
   {
     Map<String,Object> plan = parser.parse(new String(Files.readAllBytes(
         new File("doc/aster-example.toml").toPath()), "UTF-8"));
-    assertEquals(10, plan.size());
+    assertEquals(16, plan.size());
+    assertEquals(true, plan.get("pinyin_swipe_guard"));
+    assertEquals(50, plan.get("pinyin_swipe_strength"));
+    assertEquals(60, plan.get("vibrate_strength"));
+    assertEquals(false, plan.get("vibrate_adaptive"));
+    assertEquals(20, plan.get("vibrate_duration"));
+    assertEquals(45, plan.get("keypress_volume"));
     assertEquals(Arrays.asList("latn_qwerty_us", "latn_pinyin_zh"), plan.get("layouts"));
     assertEquals("no_symbols", plan.get("number_row"));
     assertEquals(false, plan.get("extra_key_compose"));
@@ -84,7 +97,7 @@ public class SettingsManifestTest
   @Test public void refusesInvalidTypesAndInternalPreferences()
   {
     for (String field : new String[]{"sound=1", "sound=\"true\"", "linear=TRUE", "version=6",
-        "aster_defaults=true", "duration_ms=-1", "duration_ms=101", "duration_ms=999999999999",
+        "aster_defaults=true", "strength=-1", "strength=101", "adaptive=1", "duration_ms=-1", "duration_ms=101", "duration_ms=999999999999",
         "duration_ms=1.2", "sound=true; run()", "sound=true=false"})
       invalid(3, "version=1\n[feedback]\n" + field);
   }
@@ -97,6 +110,15 @@ public class SettingsManifestTest
     for (String field : new String[]{"theme=\"group:system\"", "theme=\"invalid\"", "monet_seed=\"#abc\"",
         "height_portrait=9", "height_portrait_unfolded=51", "margin_bottom_landscape=121"})
       invalid(3, "version=1\n[appearance]\n" + field);
+  }
+
+  @Test public void keypressVolumeAcceptsOnlyWholePercentages() throws Exception
+  {
+    String prefix = "version=1\n[feedback]\nvolume=";
+    for (int volume : new int[]{0, 1, 100})
+      assertEquals(volume, parser.parse(prefix + volume).get("keypress_volume"));
+    for (String value : new String[]{"-1", "101", "0.5", "true"})
+      invalid(3, prefix + value);
   }
 
   @Test public void invalidInputDoesNotLeakIntoNextPlan() throws Exception

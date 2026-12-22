@@ -49,7 +49,7 @@
     <string name="pref_change_method_key_replacement_e_prev">Changer vers le dernier utilisé</string>
     <string name="pref_change_method_key_replacement_e_next">Changer vers le suivant dans la liste</string>
     <string name="pref_vibrate_custom">Vibrations personnalisées</string>
-    <string name="pref_vibrate_duration_title">Intensité des vibrations</string>
+    <string name="pref_vibrate_strength">Intensité des vibrations</string>
     <string name="pref_number_entry_title">Disposition pour écrire des nombres, des dates et des numéros de téléphone</string>
     <string name="pref_number_entry_layout_pin">Code PIN</string>
     <string name="pref_number_entry_layout_number">Panneau des chiffres</string>

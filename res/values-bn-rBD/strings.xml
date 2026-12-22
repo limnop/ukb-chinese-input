@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">স্বয়ংক্রিয় মূলধনীকরণ</string>
     <string name="pref_autocapitalisation_summary">বাক্যের শুরুতে Shift চাপুন</string>
     <string name="pref_vibrate_custom">কাস্টম কম্পন</string>
-    <string name="pref_vibrate_duration_title">কম্পন তীব্রতা</string>
+    <string name="pref_vibrate_strength">কম্পন তীব্রতা</string>
     <string name="pref_category_style">স্টাইল</string>
     <string name="pref_margin_bottom_title">নিচের মার্জিন</string>
     <string name="pref_keyboard_height_title">কিবোর্ড এর উচ্চতা</string>

@@ -13,13 +13,23 @@ public final class VibratorCompat
   private static Vibrator _vibrator;
   private static VibrationEffect _linear_tick;
   private static boolean _initialized;
+  private static boolean _amplitudeControl;
 
   public static void vibrate(View v, Config config)
   {
+    vibrate(v, config, 0f);
+  }
+
+  static void vibrate(View v, Config config, float speed)
+  {
     if (config.vibrate_custom)
     {
-      if (config.vibrate_duration > 0)
-        vibrator_vibrate(v, config.vibrate_duration, config.vibrate_linear);
+      int ms = config.vibrate_duration;
+      int strength = config.vibrate_strength;
+      if (ms > 0 && strength > 0)
+        vibrator_vibrate(v, TypingHaptics.duration(ms, speed),
+            TypingHaptics.amplitude(strength, speed),
+            TypingHaptics.useTick(config.vibrate_linear, config.vibrate_adaptive, ms, strength));
     }
     else
     {
@@ -28,7 +38,7 @@ public final class VibratorCompat
     }
   }
 
-  private static void vibrator_vibrate(View v, long duration, boolean linear)
+  private static void vibrator_vibrate(View v, long duration, int amplitude, boolean linear)
   {
     try
     {
@@ -39,7 +49,7 @@ public final class VibratorCompat
         _vibrator.vibrate(_linear_tick);
       else if (VERSION.SDK_INT >= 26)
         _vibrator.vibrate(VibrationEffect.createOneShot(duration,
-              VibrationEffect.DEFAULT_AMPLITUDE));
+              _amplitudeControl ? amplitude : VibrationEffect.DEFAULT_AMPLITUDE));
       else
         _vibrator.vibrate(duration);
     }
@@ -58,6 +68,8 @@ public final class VibratorCompat
     }
     else
       _vibrator = (Vibrator)context.getSystemService(Context.VIBRATOR_SERVICE);
+    _amplitudeControl = _vibrator != null && VERSION.SDK_INT >= 26
+        && _vibrator.hasAmplitudeControl();
     if (_vibrator != null && VERSION.SDK_INT >= 30
         && _vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK)
           == Vibrator.VIBRATION_EFFECT_SUPPORT_YES)

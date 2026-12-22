@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">الكتابة التلقائية بالحروف الكبيرة</string>
     <string name="pref_autocapitalisation_summary">اضغط على مفتاح Shift في بداية جملة</string>
     <string name="pref_vibrate_custom">اهتزاز مخصص</string>
-    <string name="pref_vibrate_duration_title">شدّة الاهتزاز</string>
+    <string name="pref_vibrate_strength">شدّة الاهتزاز</string>
     <string name="pref_category_style">الأسلوب</string>
     <string name="pref_margin_bottom_title">هامش سفلي</string>
     <string name="pref_keyboard_height_title">ارتفاع الكيبورد</string>

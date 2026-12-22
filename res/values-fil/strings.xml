@@ -40,7 +40,7 @@
     <string name="pref_autocapitalisation_title">Automatikong pagkakapitalisa</string>
     <string name="pref_autocapitalisation_summary">Mag-Shift sa simula ng pangungusap</string>
     <string name="pref_vibrate_custom">Custom na vibration</string>
-    <string name="pref_vibrate_duration_title">Lakas ng vibration</string>
+    <string name="pref_vibrate_strength">Lakas ng vibration</string>
     <string name="pref_category_style">Estilo</string>
     <string name="pref_margin_bottom_title">Pambabang margin</string>
     <string name="pref_keyboard_height_title">Taas ng keyboard</string>

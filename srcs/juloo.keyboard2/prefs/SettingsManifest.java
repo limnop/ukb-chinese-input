@@ -50,11 +50,16 @@ public final class SettingsManifest
     add("keys.arrows_center", "extra_key_compose", SettingsManifest::bool);
     add("typing.auto_capitalization", "autocapitalisation", SettingsManifest::bool);
     add("typing.physical_keyboard", "physical_keyboard_behavior", choice("compose", "hide", "show"));
+    add("typing.pinyin_swipe_guard", "pinyin_swipe_guard", SettingsManifest::bool);
+    add("typing.pinyin_swipe_strength", "pinyin_swipe_strength", range(0, 100));
     add("typing.pinyin_fuzzy", "pinyin_fuzzy", SettingsManifest::bool);
     add("typing.pinyin_typo_correction", "pinyin_typo_correction", SettingsManifest::bool);
     add("feedback.sound", "keypress_sound", SettingsManifest::bool);
+    add("feedback.volume", "keypress_volume", range(0, 100));
     add("feedback.custom_vibration", "vibrate_custom", SettingsManifest::bool);
     add("feedback.linear", "vibrate_linear", SettingsManifest::bool);
+    add("feedback.strength", "vibrate_strength", range(0, 100));
+    add("feedback.adaptive", "vibrate_adaptive", SettingsManifest::bool);
     add("feedback.duration_ms", "vibrate_duration", range(0, 100));
     add("appearance.theme", "theme", choice(themes));
     add("appearance.monet_seed", "monet_seed", SettingsManifest::seed);

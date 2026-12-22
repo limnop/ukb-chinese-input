@@ -20,6 +20,8 @@
     <PreferenceScreen android:layout="@layout/aster_row" android:title="@string/predictions" android:summary="@string/predictions_hint">
       <CheckBoxPreference android:key="pinyin_typo_correction" android:title="@string/pref_pinyin_typo_correction_title" android:summary="@string/pref_pinyin_typo_correction_summary" android:defaultValue="true"/>
       <CheckBoxPreference android:key="pinyin_fuzzy" android:title="@string/pref_pinyin_fuzzy_title" android:summary="@string/pref_pinyin_fuzzy_summary" android:defaultValue="false"/>
+      <CheckBoxPreference android:key="pinyin_swipe_guard" android:title="@string/pref_pinyin_swipe_guard" android:summary="@string/pref_pinyin_swipe_summary" android:defaultValue="true"/>
+      <juloo.keyboard2.prefs.IntSlideBarPreference android:dependency="pinyin_swipe_guard" android:key="pinyin_swipe_strength" android:title="@string/pref_pinyin_swipe_strength" android:summary="%s%%" android:defaultValue="50" min="0" max="100"/>
     </PreferenceScreen>
     <PreferenceScreen android:layout="@layout/aster_row" android:title="@string/pref_category_typing" android:summary="@string/typing_hint">
       <ListPreference android:key="swipe_dist" android:title="@string/pref_swipe_dist_title" android:summary="@string/pref_swipe_dist_summary" android:defaultValue="15" android:entries="@array/pref_swipe_dist_entries" android:entryValues="@array/pref_swipe_dist_values"/>
@@ -72,8 +74,11 @@
     </PreferenceScreen>
     <PreferenceScreen android:layout="@layout/aster_row" android:title="@string/feedback_page" android:summary="@string/feedback_hint">
       <CheckBoxPreference android:key="keypress_sound" android:title="@string/pref_keypress_sound" android:defaultValue="true"/>
+      <juloo.keyboard2.prefs.IntSlideBarPreference android:dependency="keypress_sound" android:key="keypress_volume" android:title="@string/pref_keypress_volume" android:summary="%s%%" android:defaultValue="45" min="0" max="100"/>
       <CheckBoxPreference android:key="vibrate_custom" android:title="@string/pref_vibrate_custom" android:defaultValue="true"/>
       <CheckBoxPreference android:dependency="vibrate_custom" android:key="vibrate_linear" android:title="@string/pref_vibrate_linear" android:summary="@string/pref_vibrate_linear_summary" android:defaultValue="true"/>
+      <CheckBoxPreference android:dependency="vibrate_custom" android:key="vibrate_adaptive" android:title="@string/pref_vibrate_adaptive" android:summary="@string/pref_vibrate_adaptive_summary" android:defaultValue="false"/>
+      <juloo.keyboard2.prefs.IntSlideBarPreference android:dependency="vibrate_custom" android:key="vibrate_strength" android:title="@string/pref_vibrate_strength" android:summary="%s%%" android:defaultValue="60" min="0" max="100"/>
       <juloo.keyboard2.prefs.IntSlideBarPreference android:dependency="vibrate_custom" android:key="vibrate_duration" android:title="@string/pref_vibrate_duration_title" android:summary="%sms" android:defaultValue="20" min="0" max="100"/>
     </PreferenceScreen>
   </PreferenceCategory>

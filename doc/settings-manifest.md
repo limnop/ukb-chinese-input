@@ -22,9 +22,13 @@ Build 002 已移除旧词典选项。导入旧清单前，请删除 `[typing]` �
 | | `split` | `"wide"`、`"landscape"`、`"never"` |
 | | `numpad` | `"never"`、`"landscape"`、`"always"` |
 | `[keys]` | `alt`、`arrows_center` | 布尔值。后者控制方向键中心的 Compose 键 |
-| `[typing]` | `auto_capitalization`、`pinyin_fuzzy`、`pinyin_typo_correction` | 布尔值 |
+| `[typing]` | `auto_capitalization`、`pinyin_fuzzy`、`pinyin_typo_correction`、`pinyin_swipe_guard` | 布尔值 |
+| | `pinyin_swipe_strength` | 0–100，默认 50。设为 0 或关闭防误触开关即可恢复原有滑动距离 |
 | | `physical_keyboard` | `"compose"`、`"hide"`、`"show"` |
-| `[feedback]` | `sound`、`custom_vibration`、`linear` | 布尔值。线性反馈需打开自定义振动且设备支持 |
+| `[feedback]` | `sound`、`custom_vibration`、`linear` | 布尔值。硬件轻触仅在自定义振动开启、设备支持、强度 60%、时长 20 ms 且动态振动关闭时使用 |
+| | `volume` | 按键音量 0–100，默认 45，0 静音 |
+| | `adaptive` | 布尔值，默认关闭。开启后连续快打会缩短振动，并在支持振幅控制的设备上减弱力度 |
+| | `strength` | 0–100，默认 60，0 关闭自定义振动。无振幅控制时非零值使用设备默认力度 |
 | | `duration_ms` | 0–100，0 关闭自定义振动输出 |
 | `[appearance]` | `theme` | [pref_theme_values](../res/values/arrays.xml) 中的主题 ID，不含分组标题 |
 | | `monet_seed` | `"#RRGGBB"` 或 `"system"`，仅在莫奈主题下可见，不自动更换主题 |

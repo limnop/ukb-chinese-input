@@ -28,6 +28,7 @@ public final class Pointers implements Handler.Callback
   private ArrayList<Pointer> _ptrs = new ArrayList<Pointer>();
   private IPointerEventHandler _handler;
   private Config _config;
+  private long _lastPinyinDown = -1;
 
   public Pointers(IPointerEventHandler h, Config c)
   {
@@ -64,6 +65,7 @@ public final class Pointers implements Handler.Callback
     for (Pointer p : _ptrs)
       stopLongPress(p);
     _ptrs.clear();
+    _lastPinyinDown = -1;
   }
 
   public boolean isKeyDown(KeyboardData.Key k)
@@ -199,7 +201,8 @@ public final class Pointers implements Handler.Callback
     return false;
   }
 
-  public void onTouchDown(float x, float y, int pointerId, KeyboardData.Key key)
+  public void onTouchDown(float x, float y, int pointerId, KeyboardData.Key key,
+      long eventTime, boolean pinyin)
   {
     // Ignore new presses while a sliding key is active. On some devices, ghost
     // touch events can happen while the pointer travels on top of other keys.
@@ -210,6 +213,28 @@ public final class Pointers implements Handler.Callback
     Modifiers mods = getModifiers(isOtherPointerDown());
     KeyValue value = _handler.modifyKey(key.keys[0], mods);
     Pointer ptr = make_pointer(pointerId, key, value, x, y, mods);
+    int strength = _config.pinyin_swipe_strength;
+    if (pinyin && strength > 0 && PinyinSwipeGuard.letter(value))
+    {
+      boolean overlap = false;
+      for (int i = 0; i < _ptrs.size(); i++)
+      {
+        Pointer other = _ptrs.get(i);
+        if (other.pinyinLetter && other.pointerId >= 0 && other.gesture == null
+            && !other.hasFlagsAny(FLAG_P_LATCHED | FLAG_P_FAKE))
+        {
+          overlap = true;
+          other.swipeExtra = PinyinSwipeGuard.extra(0, false, true, strength);
+        }
+      }
+      long gap = _lastPinyinDown < 0 ? -1 : eventTime - _lastPinyinDown;
+      ptr.pinyinLetter = true;
+      ptr.swipeExtra = PinyinSwipeGuard.extra(gap, _config.handler.pinyin_composing(),
+          overlap, strength);
+      _lastPinyinDown = eventTime;
+    }
+    else
+      _lastPinyinDown = -1;
     _ptrs.add(ptr);
     startLongPress(ptr);
     _handler.onPointerDown(value, false);
@@ -292,6 +317,13 @@ public final class Pointers implements Handler.Callback
     float dy = y - ptr.downY;
 
     float dist = Math.abs(dx) + Math.abs(dy);
+    if (ptr.gesture == null && ptr.swipeExtra > 0f
+        && ptr.initialX == 0f && ptr.initialY == 0f
+        && dist >= _config.swipe_dist_px * 0.3f && dist < _config.swipe_dist_px)
+    {
+      ptr.initialX = dx;
+      ptr.initialY = dy;
+    }
     if (dist < _config.swipe_dist_px)
     {
       // Pointer is still on the center.
@@ -315,6 +347,10 @@ public final class Pointers implements Handler.Callback
       { // Gesture starts
 
         KeyValue new_value = getNearestKeyAtDirection(ptr, direction);
+        if (ptr.swipeExtra > 0f && PinyinSwipeGuard.symbol(new_value)
+            && !PinyinSwipeGuard.allow(dx, dy, ptr.initialX, ptr.initialY,
+                _config.swipe_dist_px, ptr.swipeExtra))
+          return;
         if (!can_start_swipe(ptr.key.keys[0], new_value, dx,
               _config.swipe_dist_px, _config.slide_step_px))
           return;
@@ -563,6 +599,8 @@ public final class Pointers implements Handler.Callback
     public Gesture gesture;
     /** Selected value with [modifiers] applied. */
     public KeyValue value;
+    public boolean pinyinLetter;
+    public float swipeExtra, initialX, initialY;
     public float downX;
     public float downY;
     /** Modifier flags at the time the key was pressed. */

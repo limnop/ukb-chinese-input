@@ -42,13 +42,17 @@ public final class Config
   public boolean add_number_row;
   public boolean number_row_symbols;
   public float swipe_dist_px;
+  public int pinyin_swipe_strength;
   public float slide_step_px;
   public boolean keypress_sound;
+  public float keypress_volume;
   // Let the system handle vibration when false.
   public boolean vibrate_custom;
   public boolean vibrate_linear;
   // Control the vibration if [vibrate_custom] is true.
-  public long vibrate_duration;
+  public int vibrate_duration;
+  public int vibrate_strength;
+  public boolean vibrate_adaptive;
   public long longPressTimeout;
   public long longPressInterval;
   public boolean keyrepeat_enabled;
@@ -153,12 +157,17 @@ public final class Config
     float dpi_ratio = Math.max(dm.xdpi, dm.ydpi) / Math.min(dm.xdpi, dm.ydpi);
     float swipe_scaling = Math.min(dm.widthPixels, dm.heightPixels) / 10.f * dpi_ratio;
     float swipe_dist_value = Float.valueOf(_prefs.getString("swipe_dist", "15"));
+    pinyin_swipe_strength = _prefs.getBoolean("pinyin_swipe_guard", true)
+        ? Math.max(0, Math.min(100, _prefs.getInt("pinyin_swipe_strength", 50))) : 0;
     swipe_dist_px = swipe_dist_value / 25.f * swipe_scaling;
     float slider_sensitivity = Float.valueOf(_prefs.getString("slider_sensitivity", "30")) / 100.f;
     slide_step_px = slider_sensitivity * swipe_scaling;
     keypress_sound = _prefs.getBoolean("keypress_sound", true);
+    keypress_volume = Math.max(0, Math.min(100, _prefs.getInt("keypress_volume", 45))) / 100f;
     vibrate_custom = _prefs.getBoolean("vibrate_custom", true);
     vibrate_linear = _prefs.getBoolean("vibrate_linear", true);
+    vibrate_strength = _prefs.getInt("vibrate_strength", TypingHaptics.DEFAULT_STRENGTH);
+    vibrate_adaptive = _prefs.getBoolean("vibrate_adaptive", false);
     vibrate_duration = _prefs.getInt("vibrate_duration", 20);
     longPressTimeout = _prefs.getInt("longpress_timeout", 600);
     longPressInterval = _prefs.getInt("longpress_interval", 65);
@@ -383,6 +392,7 @@ public final class Config
 
   public static interface IKeyEventHandler
   {
+    public default boolean pinyin_composing() { return false; }
     public void key_down(KeyValue value, boolean is_swipe);
     public void key_up(KeyValue value, Pointers.Modifiers mods);
     public void mods_changed(Pointers.Modifiers mods);

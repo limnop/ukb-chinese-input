@@ -266,6 +266,11 @@ public final class WowtypePinyinEngine
       _sentences = sentences;
     }
 
+    @Override public boolean has_shortcut(String input)
+    {
+      return !_bundled.candidates(input).isEmpty();
+    }
+
     @Override public List<Composer.Candidate> candidates(String input, String context)
     {
       List<Composer.Candidate> matches = _bundled.candidates(input);

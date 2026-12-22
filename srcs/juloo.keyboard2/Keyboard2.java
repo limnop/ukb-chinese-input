@@ -818,7 +818,8 @@ public class Keyboard2 extends InputMethodService
         _physical_keys_down.put(id, false);
         return true;
       }
-      boolean plain_v = event.hasNoModifiers() && event.getUnicodeChar() == 'v';
+      boolean plain_v = event.hasNoModifiers() && event.getUnicodeChar() == 'v'
+          && !_keyeventhandler.in_english_span();
       if (plain_v && previous_v != null && _physical_v_key == id
           && _keyeventhandler.undo_physical_v(previous_v, _physical_v_cursor))
       {

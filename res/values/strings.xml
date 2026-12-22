@@ -35,6 +35,9 @@
     <string name="pref_extra_keys_internal">Select keys to add to the keyboard</string>
     <string name="pref_pinyin_typo_correction_title">Correct mistyped pinyin</string>
     <string name="pref_pinyin_typo_correction_summary">Allow nearby-key and transposed-key corrections</string>
+    <string name="pref_pinyin_swipe_guard">Smart swipe protection</string>
+    <string name="pref_pinyin_swipe_summary">Reduce accidental symbols while typing Pinyin quickly or with both thumbs.</string>
+    <string name="pref_pinyin_swipe_strength">Swipe protection strength</string>
     <string name="pref_pinyin_fuzzy_title">Fuzzy pinyin</string>
     <string name="pref_pinyin_fuzzy_summary">Match common pronunciation pairs such as z/zh and an/ang</string>
     <string name="pref_category_typing">Typing</string>
@@ -53,10 +56,14 @@
     <string name="pref_change_method_key_replacement_e_prev">Switch to last used</string>
     <string name="pref_change_method_key_replacement_e_next">Switch to the next in the list</string>
     <string name="pref_vibrate_custom">Custom vibration</string>
+    <string name="pref_keypress_volume">Keypress volume</string>
     <string name="pref_keypress_sound">Keypress sound</string>
-    <string name="pref_vibrate_linear">Crisp taps for linear motors</string>
-    <string name="pref_vibrate_linear_summary">Uses a short hardware effect with fixed intensity where supported. Set vibration intensity to 0 to turn it off.</string>
-    <string name="pref_vibrate_duration_title">Vibration intensity</string>
+    <string name="pref_vibrate_linear">Use hardware tick at default settings</string>
+    <string name="pref_vibrate_linear_summary">Available at 60% strength and 20 ms with adaptive vibration off. Other settings use adjustable pulses.</string>
+    <string name="pref_vibrate_adaptive">Adaptive vibration</string>
+    <string name="pref_vibrate_adaptive_summary">Faster typing shortens each pulse and reduces its strength on supported devices.</string>
+    <string name="pref_vibrate_strength">Vibration strength</string>
+    <string name="pref_vibrate_duration_title">Vibration duration</string>
     <string name="pref_number_entry_title">Layout when typing numbers, dates, and phone numbers</string>
     <string name="pref_number_entry_layout_pin">PIN Entry</string>
     <string name="pref_number_entry_layout_number">Number pane</string>

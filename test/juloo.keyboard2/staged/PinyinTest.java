@@ -275,4 +275,56 @@ public class PinyinTest
     p.reset();assertFalse(p.is_special_mode());
     p.type("u");assertTrue(p.backspace());assertFalse(p.is_special_mode());
   }
+
+  private Pinyin sequence(String input)
+  {
+    Pinyin p = new Pinyin();
+    for (int i = 0; i < input.length(); i++)
+    {
+      assertTrue(p.type(input.substring(i, i + 1)));
+      p.candidates();
+    }
+    return p;
+  }
+
+  @Test public void mixedEnglishKeepsCaseAndNormalChineseAlternatives()
+  {
+    Pinyin p = sequence("xianGitHubxian");
+    assertEquals("西安GitHub西安", p.candidates().get(0).text);
+    assertTrue(BundledPinyinLookup.contains(p.candidates(), "西安"));
+    assertEquals("", p.accept(p.candidates().get(0)));
+    assertNull(decoder.learnedInput);
+    assertEquals("西安AI，西安hello", sequence("xianAI，xianhello").candidates().get(0).text);
+    assertEquals("USB西安", sequence("USBxian").candidates().get(0).text);
+    assertEquals("西安", sequence("ai").candidates().get(0).text);
+  }
+
+  @Test public void explicitEnglishPreservesSpacesDigitsPunctuationAndOffsets()
+  {
+    Pinyin p = sequence("xian`My vv2.0!`xian");
+    assertFalse(p.in_english_span());
+    assertEquals("西安My vv2.0!西安", p.candidates().get(0).text);
+    assertEquals("西安My vv2.0!", p.candidates().get(1).text);
+    assertEquals("xian", p.accept(p.candidates().get(1)));
+    assertEquals(4, p.cursor());
+    assertNull(decoder.learnedInput);
+    assertEquals("西安", p.candidates().get(0).text);
+    assertEquals("foo西安bar", sequence("`foo`xian`bar`").candidates().get(0).text);
+  }
+
+  @Test public void explicitEnglishCanBeEditedAndClosed()
+  {
+    Pinyin p = sequence("xian，`foo`");
+    assertTrue(p.backspace());
+    assertTrue(p.in_english_span());
+    assertTrue(p.type("2"));
+    assertTrue(p.type("`"));
+    assertFalse(p.in_english_span());
+    assertEquals("西安，foo2", p.candidates().get(0).text);
+    assertTrue(p.move_cursor(-1));
+    assertTrue(p.in_english_span());
+    assertTrue(p.type("!"));
+    assertEquals("西安，foo2!", p.candidates().get(0).text);
+    assertEquals("xian，`foo2!`", p.text());
+  }
 }

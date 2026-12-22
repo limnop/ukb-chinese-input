@@ -111,6 +111,17 @@ public final class KeyEventHandler
     return _composer.text().length() > 0;
   }
 
+  @Override
+  public boolean pinyin_composing()
+  {
+    return _composer instanceof Pinyin && !is_calculating() && has_composition();
+  }
+
+  boolean in_english_span()
+  {
+    return _composer instanceof Pinyin && ((Pinyin)_composer).in_english_span();
+  }
+
   boolean is_calculating()
   {
     return _composer instanceof Pinyin && ((Pinyin)_composer).is_v_mode();
@@ -148,6 +159,13 @@ public final class KeyEventHandler
       return false;
     boolean composing = has_composition();
     boolean first_press = event.getRepeatCount() == 0;
+    int c = event.getUnicodeChar();
+    if (_composer instanceof Pinyin && ((c == '`' && !((Pinyin)_composer).is_special_mode())
+        || (c >= 32 && c <= 126 && in_english_span())))
+    {
+      send_text(String.valueOf((char)c));
+      return true;
+    }
     if (composing && event.hasNoModifiers())
     {
       switch (event.getKeyCode())
@@ -187,7 +205,6 @@ public final class KeyEventHandler
           return false;
       }
     }
-    int c = event.getUnicodeChar();
     if (is_calculating())
     {
       if (c == '=')
@@ -573,7 +590,7 @@ public final class KeyEventHandler
           break;
         }
         int digit = candidate_index_of_digit(key.getChar());
-        if (_composing_on_keyboard && has_composition() && digit >= 0
+        if (_composing_on_keyboard && has_composition() && digit >= 0 && !in_english_span()
             && !(_composer instanceof Pinyin && ((Pinyin)_composer).is_v_mode()))
         {
           /* Digits pick a candidate by its position on the page currently
@@ -1135,6 +1152,11 @@ public final class KeyEventHandler
 
   void handle_space_bar()
   {
+    if (in_english_span())
+    {
+      send_text(" ");
+      return;
+    }
     /* The space bar enters the best candidate of a composition. */
     if (has_composition())
     {

@@ -5,7 +5,7 @@
   <string name="layouts_hint">语言布局、数字行与附加按键</string>
   <string name="typing_hint">滑动手势、按键重复与实体键盘</string>
   <string name="predictions">拼音输入</string>
-  <string name="predictions_hint">模糊音与输入纠错</string>
+  <string name="predictions_hint">模糊音、输入纠错与滑动防误触</string>
   <string name="behavior_hint">首字母大写、输入法切换与数字面板</string>
   <string name="size_hint">高度、间距、字符与边框</string>
   <string name="feedback_page">声音与振动</string>

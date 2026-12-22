@@ -11,11 +11,17 @@ arrows_center = false
 
 [typing]
 auto_capitalization = false
+pinyin_swipe_guard = true
+pinyin_swipe_strength = 50
 
 [feedback]
 sound = true
+volume = 45
 custom_vibration = true
 linear = true
+adaptive = false
+strength = 60
+duration_ms = 20
 
 [appearance]
 height_portrait = 25
