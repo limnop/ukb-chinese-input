@@ -50,7 +50,6 @@ public final class SettingsManifest
     add("keys.arrows_center", "extra_key_compose", SettingsManifest::bool);
     add("typing.auto_capitalization", "autocapitalisation", SettingsManifest::bool);
     add("typing.physical_keyboard", "physical_keyboard_behavior", choice("compose", "hide", "show"));
-    add("typing.suggestions", "suggestions", SettingsManifest::bool);
     add("typing.pinyin_fuzzy", "pinyin_fuzzy", SettingsManifest::bool);
     add("typing.pinyin_typo_correction", "pinyin_typo_correction", SettingsManifest::bool);
     add("feedback.sound", "keypress_sound", SettingsManifest::bool);

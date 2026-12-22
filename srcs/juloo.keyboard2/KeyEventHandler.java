@@ -18,13 +18,12 @@ import juloo.keyboard2.suggestions.Suggestions;
 
 public final class KeyEventHandler
   implements Config.IKeyEventHandler,
-             ClipboardHistoryService.ClipboardPasteCallback,
-             CurrentlyTypedWord.Callback
+             ClipboardHistoryService.ClipboardPasteCallback
 {
   IReceiver _recv;
   Autocapitalisation _autocap;
   Suggestions _suggestions;
-  CurrentlyTypedWord _typedword;
+  private boolean _has_selection;
   /** State of the system modifiers. It is updated whether a modifier is down
       or up and a corresponding key event is sent. */
   Pointers.Modifiers _mods;
@@ -35,11 +34,6 @@ public final class KeyEventHandler
   /** Whether to force sending arrow keys to move the cursor when
       [setSelection] could be used instead. */
   boolean _move_cursor_force_fallback = false;
-  /** Whether the space bar automatically enters the best suggestion. */
-  boolean _space_bar_auto_complete = false;
-  /** Remember the action that was handled. This is used by autocorrect. */
-  LastAction _last_action = null;
-  LastAction _next_last_action = null;
   /** The input method that composes the text of the scripts that need more
       than one key per character, such as Hangul, Kana and Chinese. It is
       selected by the `script` attribute of the current layout. */
@@ -47,12 +41,6 @@ public final class KeyEventHandler
   /** Chinese composers keep their letters in the candidates row instead of
       writing them into the editor as composing text. */
   boolean _composing_on_keyboard = false;
-  /** Physical keyboard candidates only come from a live composition. */
-  boolean _physical_keyboard = false;
-  /** Latin input commits characters directly, without dictionary suggestions. */
-  private boolean _latin_input = true;
-  /** Wait for new input after leaving a Chinese layout. */
-  private boolean _waiting_for_layout_input;
   /** A gesture started on an arrow key while a Chinese composition is live.
       A long swipe can be reinterpreted by Pointers as a neighbouring key;
       that stray key must be swallowed rather than committing the pinyin. */
@@ -66,36 +54,28 @@ public final class KeyEventHandler
         this.new Autocapitalisation_callback());
     _mods = Pointers.Modifiers.EMPTY;
     _suggestions = sg;
-    _typedword = new CurrentlyTypedWord(handler, this);
   }
 
   /** Editing just started. */
-  public void started(Config conf, boolean restarting)
+  public void started(Config conf)
   {
     _composer.reset();
-    if (!restarting)
-      _waiting_for_layout_input = false;
+    _has_selection = conf.editor_config.initial_sel_start != conf.editor_config.initial_sel_end;
     InputConnection ic = _recv.getCurrentInputConnection();
     _autocap.started(conf, ic);
-    _typedword.started(conf, ic);
     _suggestions.started();
     _move_cursor_force_fallback =
       conf.editor_config.should_move_cursor_force_fallback;
-    _space_bar_auto_complete = conf.space_bar_auto_complete;
-    _last_action = null;
   }
 
   /** Select the composer of the current layout. A composer that is already
       handling the same script is kept, so that the composition is not lost
       when the layout is refreshed. */
-  public void set_layout_script(String script, boolean physical_keyboard)
+  public void set_layout_script(String script)
   {
-    _physical_keyboard = physical_keyboard;
     boolean chinese = KeyboardData.is_chinese_script(script);
     boolean latin = KeyboardData.is_latin_input(script);
     boolean leaving_chinese = _composing_on_keyboard && !chinese;
-    if (leaving_chinese)
-      _waiting_for_layout_input = true;
     Composer composer = composer_of(script);
     /* Finish with the previous composer's commit behavior. */
     if (composer.getClass() != _composer.getClass())
@@ -107,9 +87,7 @@ public final class KeyEventHandler
       _composer = composer;
     }
     _composing_on_keyboard = chinese;
-    boolean entering_latin = !_latin_input && latin;
-    _latin_input = latin;
-    if (leaving_chinese || entering_latin)
+    if (leaving_chinese)
       _suggestions.composition_candidates(Collections.emptyList());
   }
 
@@ -429,11 +407,10 @@ public final class KeyEventHandler
           conn.setComposingText(text, 1);
       }
     }
-    currently_typed_word(text);
+    _suggestions.composition_candidates(_composer.candidates());
   }
 
-  /** Commit the composition and forget it, leaving the editor with the
-      dictionary suggestions. */
+  /** Commit the composition and clear the candidate strip. */
   void finish_composition()
   {
     finish_composition(false);
@@ -450,40 +427,16 @@ public final class KeyEventHandler
       ? ((Pinyin)_composer).normalized_text() : _composer.text();
     if (text.length() == 0)
       return;
-    boolean had_candidates = !_composing_on_keyboard && !_composer.candidates().isEmpty();
     _composer.reset();
     if (_composing_on_keyboard)
-    {
-      /* Ending a pinyin composition puts the raw letters into the editor:
-         pressing Enter writes "nihao" as plain text. Silently dropping the
-         composition lost whatever the user had typed. */
-      _suggestions.composition_candidates(
-          Collections.<Composer.Candidate>emptyList());
-      InputConnection conn = _recv.getCurrentInputConnection();
-      if (conn != null)
-      {
-        _autocap.typed(text);
-        conn.commitText(text, 1);
-        _typedword.track_commit(text);
-      }
-      return;
-    }
-    /* Only give the row back when the composer had taken it: for Hangul it
-       belongs to the dictionary between compositions as well. */
-    if (had_candidates)
-      _suggestions.composition_candidates(
-          Collections.<Composer.Candidate>emptyList());
+      _suggestions.composition_candidates(Collections.emptyList());
     InputConnection conn = _recv.getCurrentInputConnection();
-    if (conn == null)
-      return;
-    // Committing text replaces the composing text, the text of the editor does
-    // not change. [CurrentlyTypedWord] reads it back from the editor.
-    _autocap.typed(text);
-    conn.commitText(text, 1);
-    /* The composition is the word in the editor now. Read it back and query
-       the dictionary: without this no query is issued and the row stays empty
-       until the next keystroke. */
-    _typedword.refresh_current_word();
+    if (conn != null)
+    {
+      _autocap.typed(text);
+      conn.commitText(text, 1);
+      _has_selection = false;
+    }
   }
 
   /** Selection has been updated. */
@@ -492,7 +445,7 @@ public final class KeyEventHandler
     if (is_predicting() && (oldSelStart != newSelStart || newSelStart != newSelEnd))
       cancel_composition();
     _autocap.selection_updated(oldSelStart, newSelStart);
-    _typedword.selection_updated(oldSelStart, newSelStart, newSelEnd);
+    _has_selection = newSelStart != newSelEnd;
   }
 
   /** A key is being pressed. There will not necessarily be a corresponding
@@ -540,7 +493,6 @@ public final class KeyEventHandler
   {
     if (key == null)
       return;
-    _next_last_action = LastAction.OTHER;
     Pointers.Modifiers old_mods = _mods;
     update_meta_state(mods);
     /* Keys that are not part of a composition commit it. The keys that type
@@ -560,7 +512,6 @@ public final class KeyEventHandler
       _composer.reset();
       send_composition();
       update_meta_state(old_mods);
-      _last_action = _next_last_action;
       return;
     }
     boolean swallow_enter = _composing_on_keyboard
@@ -582,7 +533,6 @@ public final class KeyEventHandler
     if (nav_gesture && !is_navigation_key(key))
     {
       update_meta_state(old_mods);
-      _last_action = _next_last_action;
       return;
     }
     switch (key.getKind())
@@ -633,7 +583,8 @@ public final class KeyEventHandler
              end the composition. */
           Composer.Candidate word = _recv.candidate_at_digit(digit);
           if (word != null)
-            suggestion_entered(word);        }
+            suggestion_entered(word);
+        }
         else
           send_text(String.valueOf(key.getChar()));
         break;
@@ -676,7 +627,6 @@ public final class KeyEventHandler
       case Stateful: handle_stateful(key.getStateful()); break;
     }
     update_meta_state(old_mods);
-    _last_action = _next_last_action;
   }
 
   @Override
@@ -702,13 +652,10 @@ public final class KeyEventHandler
     {
       InputConnection conn = _recv.getCurrentInputConnection();
       String rest = _composer.accept(candidate);
-      last_replaced_word = null;
-      last_replacement_word_len = 0;
       if (conn != null)
       {
         conn.commitText(candidate.text, 1);
-        if (_composing_on_keyboard)
-          _typedword.track_commit(candidate.text);
+        _has_selection = false;
       }
       if (rest.length() > 0)
       {
@@ -719,22 +666,7 @@ public final class KeyEventHandler
       }
       _suggestions.composition_candidates(
           Collections.<Composer.Candidate>emptyList());
-      if (conn != null && !_composing_on_keyboard)
-      {
-        /* The candidate is the word in the editor now: read it back and query
-           the dictionary, so that the row shows its suggestions right away. */
-        _typedword.refresh_current_word();
-      }
-      return;
     }
-    if (_physical_keyboard || _composing_on_keyboard || _latin_input || _waiting_for_layout_input)
-      return;
-    String old = _typedword.get();
-    int cur_rel = _typedword.cursor_relative();
-    replace_surrounding_text(old.length() + cur_rel, -cur_rel, candidate.text);
-    last_replaced_word = old;
-    last_replacement_word_len = candidate.text.length();
-    _next_last_action = LastAction.SUGGESTION_ENTERED;
   }
 
   @Override
@@ -743,28 +675,11 @@ public final class KeyEventHandler
     send_text(content);
   }
 
-  @Override
-  public void currently_typed_word(String word)
-  {
-    /* A composer that offers no candidate, Hangul for instance, leaves the row
-       to the dictionary, so that words are still suggested while the
-       composition is live. */
-    List<Composer.Candidate> candidates = _composer.candidates();
-    if (_physical_keyboard || _composing_on_keyboard || _latin_input || _waiting_for_layout_input
-        || !candidates.isEmpty())
-    {
-      _suggestions.composition_candidates(candidates);
-      return;
-    }
-    _suggestions.currently_typed_word(word);
-  }
-
-  public void dictionary_changed()
+  public void refresh_candidates()
   {
     if (_composer instanceof Pinyin)
       ((Pinyin)_composer).invalidate_candidates();
-    // Refresh the suggestions immediately after dictionary changed.
-    currently_typed_word(_typedword.get());
+    _suggestions.composition_candidates(_composer.candidates());
   }
 
   /** Update [_mods] to be consistent with the [mods], sending key events if
@@ -855,7 +770,6 @@ public final class KeyEventHandler
     if (eventAction == KeyEvent.ACTION_UP)
     {
       _autocap.event_sent(eventCode, metaState);
-      _typedword.event_sent(eventCode, metaState);
     }
   }
 
@@ -871,7 +785,7 @@ public final class KeyEventHandler
       {
         if (text.equals("i"))
         {
-          if (!_typedword.is_selection_not_empty())
+          if (!_has_selection)
             set_prediction_context((Pinyin)_composer, conn);
         }
         else
@@ -926,28 +840,9 @@ public final class KeyEventHandler
 
   void commit_text(InputConnection conn, String text)
   {
-    if (_waiting_for_layout_input && !_composing_on_keyboard && !_physical_keyboard)
-    {
-      _typedword.start_new_word();
-      _waiting_for_layout_input = false;
-    }
+    _has_selection = false;
     _autocap.typed(text);
-    _typedword.typed(text);
     conn.commitText(text, 1);
-  }
-
-  void replace_surrounding_text(int remove_before, int remove_after,
-      String new_text)
-  {
-    InputConnection conn = _recv.getCurrentInputConnection();
-    if (conn == null)
-      return;
-    conn.beginBatchEdit();
-    conn.deleteSurroundingText(remove_before, remove_after);
-    conn.commitText(new_text, 1);
-    _typedword.remove_surrounding_text(remove_before, remove_after);
-    _typedword.typed(new_text);
-    conn.endBatchEdit();
   }
 
   /** See {!InputConnection.performContextMenuAction}. */
@@ -964,9 +859,9 @@ public final class KeyEventHandler
   {
     switch (ev)
     {
-      case COPY: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.copy); break;
+      case COPY: if(_has_selection) send_context_menu_action(android.R.id.copy); break;
       case PASTE: send_context_menu_action(android.R.id.paste); break;
-      case CUT: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.cut); break;
+      case CUT: if(_has_selection) send_context_menu_action(android.R.id.cut); break;
       case SELECT_ALL: send_context_menu_action(android.R.id.selectAll); break;
       case SHARE: send_context_menu_action(android.R.id.shareText); break;
       case PASTE_PLAIN: send_context_menu_action(android.R.id.pasteAsPlainText); break;
@@ -1046,7 +941,6 @@ public final class KeyEventHandler
       case Complete_first:
       case Complete_second:
       case Complete_third:
-      case Complete_emoji:
         suggestion_entered(st.toString());
         break;
     }
@@ -1239,15 +1133,6 @@ public final class KeyEventHandler
       _recv.selection_state_changed(false);
   }
 
-  /** The word that was replaced by a suggestion when the last action was to
-      enter a suggestion (with the space bar or the candidates view) or [null]
-      otherwise. */
-  String last_replaced_word = null;
-  /** Length of the text before the cursor that should be replaced by
-      backspace. */
-  int last_replacement_word_len = 0;
-
-  /** Implement autocorrect when enabled in the settings. */
   void handle_space_bar()
   {
     /* The space bar enters the best candidate of a composition. */
@@ -1266,15 +1151,9 @@ public final class KeyEventHandler
       }
       finish_composition();
     }
-    if (!_latin_input && _space_bar_auto_complete && _suggestions.candidates.size() > 0
-        && !_typedword.is_selection_not_empty()
-        && _typedword.cursor_relative() == 0)
-      suggestion_entered(_suggestions.candidates.get(0).text + " ");
-    else
-      send_text(" ");
+    send_text(" ");
   }
 
-  /** Undo the last autocorrect. */
   void handle_backspace()
   {
     if (_composer.backspace())
@@ -1284,16 +1163,7 @@ public final class KeyEventHandler
     }
     if (_composing_on_keyboard && has_composition())
       return;
-    if (_last_action == LastAction.SUGGESTION_ENTERED
-        && last_replaced_word != null)
-    {
-      replace_surrounding_text(last_replacement_word_len, 0, last_replaced_word);
-      last_replaced_word = null;
-    }
-    else
-    {
-      send_key_down_up(KeyEvent.KEYCODE_DEL);
-    }
+    send_key_down_up(KeyEvent.KEYCODE_DEL);
   }
 
   public static interface IReceiver extends Suggestions.Callback
@@ -1321,11 +1191,5 @@ public final class KeyEventHandler
       else if (should_disable)
         _recv.set_shift_state(false, false);
     }
-  }
-
-  public static enum LastAction
-  {
-    SUGGESTION_ENTERED,
-    OTHER
   }
 }

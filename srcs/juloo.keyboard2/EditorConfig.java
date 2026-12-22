@@ -1,11 +1,9 @@
 package juloo.keyboard2;
 
 import android.content.res.Resources;
-import android.os.Build.VERSION;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.inputmethod.EditorInfo;
-import juloo.keyboard2.suggestions.CandidatesView;
 
 public final class EditorConfig
 {
@@ -30,32 +28,12 @@ public final class EditorConfig
   // Whether caps state should be updated right away.
   public boolean caps_initially_updated = false;
 
-  /** CurrentlyTypedWord. */
-  public CharSequence initial_text_before_cursor = null; // Might be [null].
-  public CharSequence initial_text_after_cursor = null; // Might be [null].
   public int initial_sel_start;
   public int initial_sel_end;
 
-  /** Suggestions. Whether the editor accepts suggestions at all. This does not
-      drive the visibility of the candidates row, which stays available in
-      editors that ask for no suggestions (QQ, terminals): the row is where a
-      Chinese layout shows its letters, caret and candidates. It only avoids
-      querying the dictionaries on the keyboard's behalf. Doesn't override
-      [_config.suggestions_enabled]. */
-  public boolean should_show_candidates_view;
-  /** The editor hides what is typed in it (password fields). The candidates
-      row is hidden there: it would show the very characters that must not be
-      read from the screen. */
   public boolean password_editor = false;
 
   public EditorConfig() {}
-
-  public boolean show_candidate_row(String script, boolean suggestions, boolean split)
-  {
-    return KeyboardData.is_chinese_script(script)
-      || (!KeyboardData.is_latin_input(script)
-          && suggestions && !split && !password_editor && !numeric_layout);
-  }
 
   public void refresh(EditorInfo info, Resources res)
   {
@@ -107,16 +85,8 @@ public final class EditorConfig
     caps_mode = info.inputType & TextUtils.CAP_MODE_SENTENCES;
     caps_initially_enabled = (info.initialCapsMode != 0);
     caps_initially_updated = caps_should_update_state(info);
-    /* CurrentlyTypedWord */
-    if (VERSION.SDK_INT >= 30)
-    {
-      initial_text_before_cursor = info.getInitialTextBeforeCursor(20, 0);
-      initial_text_after_cursor = info.getInitialTextAfterCursor(20, 0);
-    }
     initial_sel_start = info.initialSelStart;
     initial_sel_end = info.initialSelEnd;
-    /* Suggestions */
-    should_show_candidates_view = CandidatesView.should_show(info);
   }
 
   String actionLabel_of_imeAction(int action, Resources res)
@@ -137,8 +107,6 @@ public final class EditorConfig
     return res.getString(id);
   }
 
-  /** Whether the field is masked. Same test as [CandidatesView.should_show()],
-      which decides whether the editor wants suggestions. */
   static boolean _is_password(int inputType)
   {
     if ((inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT)

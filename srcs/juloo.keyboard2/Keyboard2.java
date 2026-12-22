@@ -28,11 +28,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import juloo.cdict.Cdict;
 import juloo.keyboard2.staged.WowtypePinyinEngine;
-import juloo.keyboard2.dict.Dictionaries;
-import juloo.keyboard2.dict.DictionariesActivity;
-import juloo.keyboard2.dict.DictionarySwitcher;
 import juloo.keyboard2.prefs.LayoutsPreference;
 import juloo.keyboard2.suggestions.CandidatesView;
 import juloo.keyboard2.suggestions.FloatingCandidates;
@@ -54,7 +50,6 @@ public class Keyboard2 extends InputMethodService
   /** Layout associated with the currently selected locale. Not 'null'. */
   private KeyboardData _localeTextLayout;
   /** Installed and current locales. */
-  private Dictionaries _dictionaries;
   private ViewGroup _emojiPane = null;
   private ViewGroup _clipboard_pane = null;
   private Handler _handler;
@@ -102,8 +97,6 @@ public class Keyboard2 extends InputMethodService
   {
     _config.set_current_layout(l);
     _currentSpecialLayout = null;
-    // The active dictionary depends on the current layout.
-    refresh_current_dictionary();
     apply_current_layout();
   }
 
@@ -124,7 +117,7 @@ public class Keyboard2 extends InputMethodService
     KeyboardData layout = current_layout();
     _keyboard_layout_view.setKeyboard(layout);
     String script = input_script(layout.script);
-    _keyeventhandler.set_layout_script(script, physical_input_active());
+    _keyeventhandler.set_layout_script(script);
     refresh_candidates_view(script);
   }
 
@@ -166,13 +159,11 @@ public class Keyboard2 extends InputMethodService
     SharedPreferences prefs = DirectBootAwarePreferences.get_shared_preferences(this);
     _handler = new Handler(getMainLooper());
     _foldStateTracker = new FoldStateTracker(this);
-    _dictionaries = Dictionaries.instance(this);
-    _dictionaries.install_bundled_zh();
     Config.initGlobalConfig(prefs, getResources(),
-        _foldStateTracker.isUnfolded(), _dictionaries);
+        _foldStateTracker.isUnfolded());
     _config = Config.globalConfig();
     Receiver recvr = this.new Receiver();
-    _suggestions = new Suggestions(recvr, _config);
+    _suggestions = new Suggestions(recvr);
     _keyeventhandler = new KeyEventHandler(recvr, _suggestions);
     KeyValue.Stateful._handler = recvr;
     _config.handler = _keyeventhandler;
@@ -183,7 +174,7 @@ public class Keyboard2 extends InputMethodService
     WowtypePinyinEngine.preload(this, () -> {
       if ((isInputViewShown() || physical_input_active())
           && _keyeventhandler.has_composition())
-        _keyeventhandler.dictionary_changed();
+        _keyeventhandler.refresh_candidates();
     });
     ClipboardHistoryService.on_startup(this, _keyeventhandler);
     _foldStateTracker.setChangedCallback(() -> { refresh_config(); apply_current_layout(); });
@@ -233,51 +224,16 @@ public class Keyboard2 extends InputMethodService
     _localeTextLayout = default_layout;
   }
 
-  private void refresh_current_dictionary()
-  {
-    _config.should_show_dictionary_switch =
-      (_config.device_locales.installed.size() > 0);
-    String dict_name = _dictionaries.get_selected(_config);
-    /* Chinese layouts use the bundled zh dictionary regardless of the device
-       locale: the locale default would pick an English word list. */
-    if (dict_name == null && is_chinese_layout())
-      dict_name = "zh";
-    if (dict_name == null)
-      dict_name = (_config.device_locales.default_ != null) ?
-        _config.device_locales.default_.dictionary : null;
-    _dictionaries.set_current_dictionary(_config, dict_name);
-  }
-
-  boolean is_chinese_layout()
-  {
-    int i = _config.get_current_layout();
-    if (i < 0 || i >= _config.layouts.size())
-      return false;
-    KeyboardData layout = _config.layouts.get(i);
-    return layout != null &&
-      ("pinyin".equals(layout.script) || "zhuyin".equals(layout.script));
-  }
-
-  /** Remember and apply the dictionary chosen by the user for the current
-      context. */
-  private void select_dictionary(String dict_name)
-  {
-    _dictionaries.set_selected(_config, dict_name);
-    refresh_current_dictionary();
-    refresh_candidates_view(input_script(current_layout().script));
-  }
-
   private void refresh_candidates_view(String script)
   {
     boolean compact = physical_mode_selected();
     boolean should_show = compact ? physical_candidates_enabled()
-      : _config.editor_config.show_candidate_row(script,
-          _config.suggestions_enabled, _config.split_layout);
+      : KeyboardData.is_chinese_script(script);
     _candidates_view.setVisibility(should_show ? View.VISIBLE : View.GONE);
     _candidates_view.refresh_config(_config, script, compact);
     _keyboard_container_view.requestApplyInsets();
     if (should_show)
-      _keyeventhandler.dictionary_changed();
+      _keyeventhandler.refresh_candidates();
     update_floating_candidates();
   }
 
@@ -295,8 +251,7 @@ public class Keyboard2 extends InputMethodService
   private void refresh_config()
   {
     int prev_theme = _config.theme;
-    _config.refresh(getResources(), _foldStateTracker.isUnfolded(), _dictionaries);
-    refresh_current_dictionary();
+    _config.refresh(getResources(), _foldStateTracker.isUnfolded());
     if (prev_theme != _config.theme)
       replace_theme_views();
     if (_emojiPane != null)
@@ -348,14 +303,14 @@ public class Keyboard2 extends InputMethodService
     // Focus changes can start a new session while Android is hiding the IME.
     // Prepare for physical keystrokes without changing the IME window visibility.
     if (physical_mode_selected())
-      prepare_input(restarting);
+      prepare_input();
   }
 
-  private void prepare_input(boolean restarting)
+  private void prepare_input()
   {
     refresh_config();
     _currentSpecialLayout = refresh_special_layout();
-    _keyeventhandler.started(_config, restarting);
+    _keyeventhandler.started(_config);
     apply_current_layout();
   }
 
@@ -363,7 +318,7 @@ public class Keyboard2 extends InputMethodService
   public void onStartInputView(EditorInfo info, boolean restarting)
   {
     if (!physical_mode_selected())
-      prepare_input(restarting);
+      prepare_input();
     setInputView(_keyboard_container_view);
     if (physical_input_active() && _floating_candidates != null)
       track_floating_caret(true);
@@ -560,7 +515,6 @@ public class Keyboard2 extends InputMethodService
   public void onCurrentInputMethodSubtypeChanged(InputMethodSubtype subtype)
   {
     refreshSubtypeImm();
-    refresh_current_dictionary();
     apply_current_layout();
   }
 
@@ -900,17 +854,6 @@ public class Keyboard2 extends InputMethodService
     return _physical_keys_down.remove(id) != null || super.onKeyUp(keyCode, event);
   }
 
-  public void launch_dictionaries_activity()
-  {
-    start_activity(DictionariesActivity.class);
-  }
-
-  /** Called from [onClick] attributes. */
-  public void launch_dictionaries_activity(View v)
-  {
-    launch_dictionaries_activity();
-  }
-
   void start_activity(Class cls)
   {
     Intent intent = new Intent(this, cls);
@@ -920,7 +863,7 @@ public class Keyboard2 extends InputMethodService
 
   /** Not static */
   public class Receiver implements KeyEventHandler.IReceiver,
-         KeyValue.Stateful.Symbol_provider, DictionarySwitcher.Callback
+         KeyValue.Stateful.Symbol_provider
   {
     @Override
     public void page_candidates(int dir)
@@ -1024,9 +967,6 @@ public class Keyboard2 extends InputMethodService
           Keyboard2.this.requestHideSelf(0);
           break;
 
-        case CHANGE_DICTIONARY:
-          new DictionarySwitcher(Keyboard2.this, _dictionaries, this).choose();
-          break;
       }
     }
 
@@ -1075,7 +1015,6 @@ public class Keyboard2 extends InputMethodService
         case Complete_first: return candidate_text(0);
         case Complete_second: return candidate_text(1);
         case Complete_third: return candidate_text(2);
-        case Complete_emoji: return _suggestions.emoji_suggestion;
       }
       return "";
     }
@@ -1087,15 +1026,6 @@ public class Keyboard2 extends InputMethodService
         _suggestions.candidates.get(i).text : null;
     }
 
-    public void on_change_dictionary(String dict_name)
-    {
-      select_dictionary(dict_name);
-    }
-
-    public void launch_dictionaries_activity()
-    {
-      Keyboard2.this.launch_dictionaries_activity();
-    }
   }
 
   private IBinder getConnectionToken()

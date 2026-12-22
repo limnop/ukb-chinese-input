@@ -33,15 +33,10 @@
     <string name="pref_extra_keys_title">往鍵盤上新增按鍵</string>
     <string name="pref_extra_keys_custom">新增自訂按鍵</string>
     <string name="pref_extra_keys_internal">選取要新增至鍵盤的按鍵</string>
-    <string name="pref_category_suggestions">建議</string>
     <string name="pref_pinyin_typo_correction_title">修正拼音輸入錯誤</string>
     <string name="pref_pinyin_typo_correction_summary">允許修正常見的鄰鍵與字母換位錯誤</string>
     <string name="pref_pinyin_fuzzy_title">模糊音</string>
     <string name="pref_pinyin_fuzzy_summary">匹配 z/zh、an/ang 等常見發音組合</string>
-    <string name="pref_suggestions_title">建議</string>
-    <string name="pref_suggestions_summary">啟用自動選字與拼字檢查</string>
-    <string name="pref_space_bar_auto_complete_title">以空白鍵自動選字</string>
-    <string name="pref_space_bar_auto_complete_summary">以空白鍵填入最好的建議字詞</string>
     <string name="pref_category_typing">輸入</string>
     <string name="pref_physical_keyboard_behavior">連接實體鍵盤時（含 scrcpy UHID）</string>
     <string name="pref_emoji_columns_virtual">虛擬鍵盤模式下的表情符號欄數</string>
@@ -134,7 +129,6 @@
     <string name="key_action_send">傳送</string>
     <string name="launcher_button_imesettings">啟用鍵盤</string>
     <string name="launcher_button_imepicker">選擇鍵盤</string>
-    <string name="launcher_button_dictionaries">下載字典</string>
     <string name="launcher_description">此應用程式是一個虛擬鍵盤。透過下面的按鈕前往系統設定啟用Unexpected-Keyboard。</string>
     <string name="launcher_sourcecode">這是一個免費且開源的應用程式。你可以在GitHub上找到原始碼，或是回報錯誤。</string>
     <string name="launcher_tryhere">啟用鍵盤後，你可以在這裡測試鍵盤：</string>
@@ -184,6 +178,4 @@
     <string name="pref_clipboard_history_duration_30">最多半小時</string>
     <string name="pref_clipboard_history_duration_stop">直到手動移除或被擠出最近 70 筆</string>
     <string name="pref_dialog_edit_text">自定義</string>
-    <string name="dictionaries_from_internet">從網路下載字典</string>
-    <string name="dictionaries_download_success">字典已安裝</string>
 </resources>

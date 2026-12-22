@@ -3,7 +3,6 @@ package juloo.keyboard2.suggestions;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Build.VERSION;
-import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -17,14 +16,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.inputmethod.EditorInfo;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import juloo.keyboard2.Config;
@@ -42,11 +39,8 @@ public class CandidatesView extends LinearLayout
       creating every view. */
   static final int CELLS_PER_PAGE = 4;
 
-  /** The candidates to show. The emoji suggestion, when there is one, is the
-      last entry and has no annotation. */
   List<Composer.Candidate> _candidates = Collections.emptyList();
   private List<Composer.Candidate> _source_candidates;
-  private String _source_emoji;
   /** Number of entries of the current page that have a cell. */
   int _shown = 0;
   /** Index in [_candidates] of the first entry of the current page. The
@@ -158,21 +152,14 @@ public class CandidatesView extends LinearLayout
   {
     boolean show_candidates = !_compact || is_chinese();
     List<Composer.Candidate> candidates = show_candidates ? s.candidates : Collections.emptyList();
-    String emoji = show_candidates ? s.emoji_suggestion : null;
     boolean show_numbers = _compact && numbered && !s.composing.isEmpty();
     set_composing(s.composing, s.composing_cursor);
-    if (_source_candidates == candidates && java.util.Objects.equals(_source_emoji, emoji)
+    if (_source_candidates == candidates
         && _numbered == show_numbers)
       return;
     _source_candidates = candidates;
-    _source_emoji = emoji;
     _numbered = show_numbers;
     _candidates = candidates;
-    if (emoji != null)
-    {
-      _candidates = new ArrayList<>(candidates);
-      _candidates.add(new Composer.Candidate(emoji));
-    }
     _page_start = 0;
     _row.removeAllViews();
     _shown = 0;
@@ -405,7 +392,6 @@ public class CandidatesView extends LinearLayout
   void clear_candidates()
   {
     _source_candidates = null;
-    _source_emoji = null;
     _candidates = Collections.emptyList();
     _page_start = 0;
     _shown = 0;
@@ -496,10 +482,6 @@ public class CandidatesView extends LinearLayout
       v.setAutoSizeTextTypeUniformWithConfiguration(
           (int)(size / 2.), (int)size, 1, TypedValue.COMPLEX_UNIT_PX);
   }
-
-  /* The strip deliberately has no dictionary-install hint, language name or
-     language-switch button: without a dictionary those three occupied the
-     entire bar. Only the candidates and the expand control are shown. */
 
   /** The grid and the keyboard are siblings in [R.layout.keyboard]. They are
       looked up lazily: [onFinishInflate] can run before this view is attached
@@ -808,39 +790,6 @@ public class CandidatesView extends LinearLayout
             }
           });
       return cell;
-    }
-  }
-
-  /** Whether the candidates view should be shown for a given editor. */
-  public static boolean should_show(EditorInfo info)
-  {
-    int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
-    int flags = info.inputType & InputType.TYPE_MASK_FLAGS;
-    switch (info.inputType & InputType.TYPE_MASK_CLASS)
-    {
-      case InputType.TYPE_CLASS_TEXT:
-        switch (variation)
-        {
-          case InputType.TYPE_TEXT_VARIATION_PASSWORD:
-          case InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD:
-          case InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD:
-            return false;
-          default:
-            /* Editor requested that we don't show suggestions. Enable
-               suggestions anyway when the flags [NO_SUGGESTIONS] and
-               [AUTO_CORRECT] are present at the same time. This happens with
-               Google Keep. */
-            if ((flags &
-                  (InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                   | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT))
-                == InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-              return false;
-            return true;
-        }
-      case InputType.TYPE_CLASS_NUMBER:
-        // Beware of TYPE_NUMBER_VARIATION_PASSWORD
-        return false;
-      default: return false;
     }
   }
 }

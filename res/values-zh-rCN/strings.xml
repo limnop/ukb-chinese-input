@@ -137,10 +137,6 @@
     <string name="pref_show_number_row_no_number_row">无数字行</string>
     <string name="pref_show_number_row_no_symbols">无符号的数字行</string>
     <string name="pref_show_number_row_symbols">带符号的数字行</string>
-    <string name="pref_suggestions_title">建议</string>
-    <string name="pref_suggestions_summary">启用单词补全和拼写检查</string>
-    <string name="pref_space_bar_auto_complete_title">空格键自动补全</string>
-    <string name="pref_space_bar_auto_complete_summary">按空格键选择首选建议</string>
     <string name="pref_change_method_key_replacement_title">在不同输入法间切换</string>
     <string name="pref_change_method_key_replacement_e_picker">长按手动选择输入法</string>
     <string name="pref_change_method_key_replacement_e_prev">切换到上次使用的输入法</string>
@@ -162,10 +158,8 @@
     <string name="key_descr_delete_word">删除一个词</string>
     <string name="key_descr_forward_delete_word">删除右侧的一个词</string>
     <string name="key_descr_gesture">手势</string>
-    <string name="candidates_status_click_to_install">点击为%s安装一个词典</string>
     <string name="pref_slider_sensitivity_medium">中等</string>
     <string name="pref_slider_sensitivity_slow">慢</string>
-    <string name="launcher_button_dictionaries">安装词典</string>
     <string name="pref_slider_sensitivity_title">空格键滑动灵敏度</string>
     <string name="toast_no_voice_input">未安装语音输入程序</string>
     <string name="pref_category_clipboard">剪切板</string>
@@ -174,11 +168,7 @@
     <string name="pref_clipboard_history_duration_5">最多五分钟</string>
     <string name="pref_clipboard_history_duration_30">最多半小时</string>
     <string name="pref_clipboard_history_duration_stop">直到手动移除或被挤出最近 70 条</string>
-    <string name="dictionaries_from_internet">从互联网下载词典</string>
-    <string name="dictionaries_download_success">词典安装成功</string>
-    <string name="dictionaries_download_failed">下载失败: 请授予网络访问权限</string>
     <string name="pref_split_layout_wide">在宽屏上</string>
-    <string name="pref_category_suggestions">建议</string>
     <string name="pref_pinyin_typo_correction_title">纠正拼音输入错误</string>
     <string name="pref_pinyin_typo_correction_summary">允许纠正常见的邻键和字母换位错误</string>
     <string name="pref_pinyin_fuzzy_title">模糊音</string>

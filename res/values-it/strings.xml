@@ -122,11 +122,6 @@
     <string name="pref_show_number_row_no_number_row">Nascondi riga dei numeri</string>
     <string name="pref_show_number_row_no_symbols">Riga dei numeri senza simboli</string>
     <string name="pref_show_number_row_symbols">Riga dei numeri con simboli</string>
-    <string name="pref_category_suggestions">Suggerimenti</string>
-    <string name="pref_suggestions_title">Suggerimenti</string>
-    <string name="pref_suggestions_summary">Attiva auto-completamento e controllo ortografico</string>
-    <string name="pref_space_bar_auto_complete_title">Auto-completamento con barra spaziatrice</string>
-    <string name="pref_space_bar_auto_complete_summary">Accetta il suggerimento premendo spazio</string>
     <string name="pref_change_method_key_replacement_title">Cambia metodo di inserimento</string>
     <string name="pref_change_method_key_replacement_e_picker">Mostra metodi di inserimento (premi a lungo)</string>
     <string name="pref_change_method_key_replacement_e_prev">Torna all\'ultimo utilizzato</string>
@@ -146,7 +141,6 @@
     <string name="pref_slider_sensitivity_slow">Lenta</string>
     <string name="pref_slider_sensitivity_medium">Media</string>
     <string name="pref_slider_sensitivity_fast">Veloce</string>
-    <string name="launcher_button_dictionaries">Installa dizionari</string>
     <string name="key_descr_delete_word">Cancella una parola</string>
     <string name="key_descr_forward_delete_word">Cancella parola sulla destra</string>
     <string name="key_descr_gesture">Gesto</string>
@@ -157,10 +151,6 @@
     <string name="pref_clipboard_history_duration_5">Massimo 5 minuti</string>
     <string name="pref_clipboard_history_duration_30">Massimo 30 minuti</string>
     <string name="pref_clipboard_history_duration_stop">Fino alla chiusura dell\'app</string>
-    <string name="dictionaries_from_internet">Scarica un dizionario da internet</string>
-    <string name="dictionaries_download_success">Dizionario installato</string>
-    <string name="dictionaries_download_failed">Download non riuscito: abilita accesso ad internet</string>
-    <string name="candidates_status_click_to_install">Clicca per installare un dizionario per %s</string>
     <string name="pref_physical_keyboard_behavior">Quando è connessa una tastiera fisica</string>
     <string name="pref_physical_keyboard_behavior_hide">Nascondi tutto</string>
     <string name="pref_physical_keyboard_behavior_show">Mostra tutto</string>

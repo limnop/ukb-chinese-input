@@ -17,16 +17,17 @@
 
 安装后打开应用，点击「启用键盘」和「选择键盘」，然后在「在此试用」文本框检查输入。需要使用中文软键盘时，在「设置 → 布局」中添加拼音或注音布局。若 Android 提示签名不同，先备份需要保留的数据，再考虑卸载冲突版本或使用可并装的调试版。
 
-### UKB Aster · Build 001（开发版）
+### UKB Aster · Build 002（开发版）
 
 Aster 尚未正式发布。要试用本分支，运行 `./gradlew assembleDebug`，安装 `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`。上方发行版下载入口仍指向已发布版本。
+- **离线输入**：Build 002 移除了上游词典、下载功能、联网和开机广播权限。中文候选仍由本地引擎提供，英文和其他语言保留键盘布局，可直接输入。
 
 - **首次使用**：默认提供美式 QWERTY 和拼音布局，沿空格键上滑切换。竖屏按键区默认占屏高 25%，含纯数字行。升级会保留已有偏好。
 - **连续组词**：输入 `nihao，shijie` 时，逗号在组词区分隔拼音。可继续编辑、分段选词，或选中整句「你好，世界」。
 - **外观**：在「设置 → 主题」连续换肤并试打。莫奈支持系统取色、预设色和自定义色。在「键帽花纹」选择全局、分组或单键图案，支持导入图片。换主题保留花纹。
 - **配置**：将[示例清单](doc/aster-example.toml)粘贴到「设置 → 设置清单」，检查差异后应用。未声明的设置保持不变。详见[格式与可用选项](doc/settings-manifest.md)。
 
-[开发版说明](doc/releases/vAster-001.md) · [下一阶段：性能优化](doc/performance.md)
+[Build 001 说明](doc/releases/vAster-001.md) · [下一阶段：性能优化](doc/performance.md)
 
 ### 本分支功能
 
@@ -143,16 +144,17 @@ Get the release or debug APK from [GitHub Releases](https://github.com/limnop/uk
 
 [Read the 2.8.0 release notes](doc/releases/v2.8.0.md) · [2.7.0 release notes](doc/releases/v2.7.0.md)
 
-### UKB Aster · Build 001 (development)
+### UKB Aster · Build 002 (development)
 
 Aster has not been released. To try this branch, run `./gradlew assembleDebug` and install `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`. The download link above points to the latest published version.
+- Build 002 removes upstream dictionaries, downloads, and the Internet and boot broadcast permissions. Chinese candidates still work offline. English and other layouts remain available for direct typing.
 
 - Fresh installs include US QWERTY and Pinyin. Swipe up on Space to switch. The portrait key area includes a plain number row and defaults to 25% of screen height. Upgrades preserve existing preferences.
 - Keep typing after punctuation in Pinyin. For example, compose `nihao，shijie` and select 「你好，世界」 together or choose each segment separately.
 - Try themes while typing. Monet supports system, preset and custom colors. Apply patterns or images to all keys, a group or an individual key. These overrides survive theme changes.
 - Paste the [example manifest](doc/aster-example.toml) into Settings → Settings manifest and review changes before applying. Unspecified settings stay unchanged.
 
-[Development notes](doc/releases/vAster-001.md) · [Next milestone — performance](doc/performance.md)
+[Build 001 notes](doc/releases/vAster-001.md) · [Next milestone — performance](doc/performance.md)
 
 ### Features in this fork
 

@@ -87,11 +87,7 @@ public interface Composer
       The list is not bounded: the candidates view shows as many of them as it
       can and scrolls through the rest. Empty when the composition does not
       have candidates, which is the case of scripts that are typed character by
-      character.
-
-      An empty list is meaningful rather than a failure: the candidates view
-      then shows the word-level suggestions of the dictionary, and a composer
-      must not claim that view unless it has candidates for it. */
+      character. */
   public List<Candidate> candidates();
 
   /** Text immediately before the composition, for context-aware composers. */

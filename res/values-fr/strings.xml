@@ -33,11 +33,6 @@
     <string name="pref_extra_keys_title">Ajouter des touches au clavier</string>
     <string name="pref_extra_keys_custom">Ajouter des touches personnalisées</string>
     <string name="pref_extra_keys_internal">Sélectionner les touches à ajouter au clavier</string>
-    <string name="pref_category_suggestions">Suggestions</string>
-    <string name="pref_suggestions_title">Suggestions</string>
-    <string name="pref_suggestions_summary">Activer la suggestion de mots correction orthographique</string>
-    <string name="pref_space_bar_auto_complete_title">Correction automatique avec la barre d\'espace</string>
-    <string name="pref_space_bar_auto_complete_summary">Entrer la meilleure suggestion en appuyant sur espace</string>
     <string name="pref_category_typing">Saisie</string>
     <string name="pref_swipe_dist_title">Distance de swipe</string>
     <string name="pref_swipe_dist_summary">La distance des caractères dans les coins (%s)</string>
@@ -145,7 +140,6 @@
     <string name="pref_slider_sensitivity_slow">Lente</string>
     <string name="pref_slider_sensitivity_medium">Moyenne</string>
     <string name="pref_slider_sensitivity_fast">Rapide</string>
-    <string name="launcher_button_dictionaries">Installer des dictionnaires</string>
     <string name="key_descr_delete_word">Supprime un mot</string>
     <string name="key_descr_forward_delete_word">Supprime un mot vers la droite</string>
     <string name="key_descr_gesture">Geste</string>
@@ -157,17 +151,12 @@
     <string name="pref_clipboard_history_duration_30">Au maximum 30 minutes</string>
     <string name="pref_clipboard_history_duration_stop">Jusqu\'à ce que l\'application s\'arrête</string>
     <string name="pref_dialog_edit_text">Personnalisée</string>
-    <string name="dictionaries_from_internet">Télécharger un dictionnaire depuis Internet</string>
-    <string name="dictionaries_download_success">Dictionnaire installé</string>
-    <string name="candidates_status_click_to_install">Cliquez pour installer un dictionnaire pour le %s</string>
     <string name="pref_physical_keyboard_behavior">Lorsqu\'un clavier physique est connecté</string>
     <string name="pref_physical_keyboard_behavior_hide">Tout cacher</string>
     <string name="pref_physical_keyboard_behavior_show">Tout montrer</string>
     <string name="pref_split_layout">Disposition double</string>
     <string name="pref_split_layout_never">Jamais</string>
     <string name="pref_split_layout_landscape">En mode paysage</string>
-    <string name="dictionaries_download_failed">Échec du téléchargement : Veuillez autoriser l\'accès à Internet</string>
     <string name="pref_split_layout_wide">Sur un écran large</string>
     <string name="pref_theme_e_dracula">Dracula</string>
-    <string name="dictionary_switcher_title">Changer de langue</string>
 </resources>

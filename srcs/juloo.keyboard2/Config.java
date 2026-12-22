@@ -8,8 +8,6 @@ import android.util.TypedValue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import juloo.cdict.Cdict;
-import juloo.keyboard2.dict.Dictionaries;
 import juloo.keyboard2.prefs.CustomExtraKeysPreference;
 import juloo.keyboard2.prefs.ExtraKeysPreference;
 import juloo.keyboard2.prefs.LayoutsPreference;
@@ -45,7 +43,6 @@ public final class Config
   public boolean number_row_symbols;
   public float swipe_dist_px;
   public float slide_step_px;
-  public boolean suggestions_enabled;
   public boolean keypress_sound;
   // Let the system handle vibration when false.
   public boolean vibrate_custom;
@@ -80,7 +77,6 @@ public final class Config
   public int circle_sensitivity;
   public boolean clipboard_history_enabled;
   public int clipboard_history_duration;
-  public boolean space_bar_auto_complete;
   public String physical_keyboard_behavior;
   public int emoji_columns_virtual;
   public int emoji_columns_physical;
@@ -93,11 +89,6 @@ public final class Config
   public Map<KeyValue, KeyboardData.PreferredPos> extra_keys_param;
   public Map<KeyValue, KeyboardData.PreferredPos> extra_keys_custom;
   public DeviceLocales device_locales = null;
-  public Cdict current_dictionary = null; // Might be 'null'.
-  public Cdict emoji_dictionary = null; // Might be 'null'.
-  public String current_dictionary_name = null; // Internal name for the current dictionary
-  /** Whether to show the dictionary switching button in the candidates view. */
-  public boolean should_show_dictionary_switch = false;
   public IKeyEventHandler handler;
   public boolean orientation_landscape = false;
   public boolean foldable_unfolded = false;
@@ -110,7 +101,7 @@ public final class Config
   public boolean split_layout;
 
   private Config(SharedPreferences prefs, Resources res,
-      Boolean foldableUnfolded, Dictionaries dicts)
+      Boolean foldableUnfolded)
   {
     _prefs = prefs;
     editor_config = new EditorConfig();
@@ -120,7 +111,7 @@ public final class Config
     labelTextSize = 0.33f;
     sublabelTextSize = 0.22f;
     // from prefs
-    refresh(res, foldableUnfolded, dicts);
+    refresh(res, foldableUnfolded);
     // initialized later
     shouldOfferVoiceTyping = false;
     extra_keys_subtype = null;
@@ -129,7 +120,7 @@ public final class Config
   /*
    ** Reload prefs
    */
-  public void refresh(Resources res, Boolean foldableUnfolded, Dictionaries dicts)
+  public void refresh(Resources res, Boolean foldableUnfolded)
   {
     DisplayMetrics dm = res.getDisplayMetrics();
     orientation_landscape = res.getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -155,7 +146,6 @@ public final class Config
     String number_row = _prefs.getString("number_row", "no_symbols");
     add_number_row = !number_row.equals("no_number_row");
     number_row_symbols = number_row.equals("symbols");
-    suggestions_enabled = _prefs.getBoolean("suggestions", true);
     // The baseline for the swipe distance correspond to approximately the
     // width of a key in portrait mode, as most layouts have 10 columns.
     // Multipled by the DPI ratio because most swipes are made in the diagonals.
@@ -212,7 +202,6 @@ public final class Config
     circle_sensitivity = Integer.valueOf(_prefs.getString("circle_sensitivity", "2"));
     clipboard_history_enabled = _prefs.getBoolean("clipboard_history_enabled", true);
     clipboard_history_duration = Integer.parseInt(_prefs.getString("clipboard_history_duration", "-1"));
-    space_bar_auto_complete = _prefs.getBoolean("space_bar_auto_complete", false);
     physical_keyboard_behavior = _prefs.getString("physical_keyboard_behavior", "compose");
     emoji_columns_virtual = Integer.parseInt(_prefs.getString("emoji_columns_virtual", "0"));
     emoji_columns_physical = Integer.parseInt(_prefs.getString("emoji_columns_physical", "0"));
@@ -342,8 +331,7 @@ public final class Config
   }
 
   /** Whether the candidates of the current language are drawn with the
-      reading of the words above them. One preference per language, next to
-      the dictionary selection. */
+      reading of the words above them. One preference per language. */
   public boolean annotations()
   {
     return _prefs.getBoolean(annotations_pref_name(), true);
@@ -376,10 +364,10 @@ public final class Config
   private static Config _globalConfig = null;
 
   public static void initGlobalConfig(SharedPreferences prefs, Resources res,
-      Boolean foldableUnfolded, Dictionaries dicts)
+      Boolean foldableUnfolded)
   {
     migrate(prefs);
-    _globalConfig = new Config(prefs, res, foldableUnfolded, dicts);
+    _globalConfig = new Config(prefs, res, foldableUnfolded);
     LayoutModifier.init(_globalConfig, res);
   }
 

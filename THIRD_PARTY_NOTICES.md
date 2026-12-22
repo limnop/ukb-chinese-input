@@ -75,5 +75,4 @@ additional download or Python package.
 `srcs/chinese/data/zh_pinyin.dat` is retained as historical build input but is
 no longer used for the default APK. Its builder documents merged RIME inputs;
 exact source revisions and a per-source license inventory were not recorded
-with that asset. The separate dictionary described in `srcs/chinese/README.md`
-uses Jieba and Unicode Unihan; see that document for its notices.
+with that asset.

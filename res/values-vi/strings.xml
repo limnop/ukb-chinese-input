@@ -122,11 +122,6 @@
     <string name="pref_show_number_row_no_number_row">Không hiện hàng số</string>
     <string name="pref_show_number_row_no_symbols">Hàng số không có kí tự</string>
     <string name="pref_show_number_row_symbols">Hàng số có kí tự</string>
-    <string name="pref_category_suggestions">Đề xuất</string>
-    <string name="pref_suggestions_title">Đề xuất</string>
-    <string name="pref_suggestions_summary">Bật đề xuất từ tiếp theo và kiểm tra chính tả</string>
-    <string name="pref_space_bar_auto_complete_title">Tự động hoàn thành với dấu cách</string>
-    <string name="pref_space_bar_auto_complete_summary">Chấp nhận đề xuất tốt nhất khi nhấn dấu cách</string>
     <string name="pref_change_method_key_replacement_title">Thay đổi phương thức nhập</string>
     <string name="pref_change_method_key_replacement_e_picker">Hiện bảng chọn (ấn lâu)</string>
     <string name="pref_change_method_key_replacement_e_prev">Chuyển sang phương thức gần nhất</string>
@@ -140,7 +135,6 @@
     <string name="pref_slider_sensitivity_slow">Chậm</string>
     <string name="pref_slider_sensitivity_medium">Thường</string>
     <string name="pref_slider_sensitivity_fast">Nhanh</string>
-    <string name="launcher_button_dictionaries">Tải xuống từ điển</string>
     <string name="key_descr_delete_word">Xoá một từ</string>
     <string name="key_descr_forward_delete_word">Xoá một từ bên phải</string>
     <string name="key_descr_gesture">Cử chỉ</string>
@@ -152,11 +146,6 @@
     <string name="pref_clipboard_history_duration_30">Nhiều nhất 30 phút</string>
     <string name="pref_clipboard_history_duration_stop">Cho đến khi ứng dụng ngừng hoạt động</string>
     <string name="pref_dialog_edit_text">Tùy chỉnh</string>
-    <string name="dictionaries_from_internet">Tải xuống một từ điển từ Internet</string>
-    <string name="dictionaries_download_success">Đã tải từ điển</string>
-    <string name="dictionaries_download_failed">Tải xuống thất bại: Vui lòng kiểm tra internet</string>
-    <string name="candidates_status_click_to_install">Nhấn để tải xuống từ điển cho %s</string>
-    <string name="dictionary_switcher_title">Thay đổi ngôn ngữ</string>
     <string name="pref_physical_keyboard_behavior">Khi bàn phím vật lí được kết nối</string>
     <string name="pref_physical_keyboard_behavior_hide">Ẩn tất cả</string>
     <string name="pref_physical_keyboard_behavior_show">Hiển thị tất cả</string>

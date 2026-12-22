@@ -12,12 +12,12 @@ import org.junit.Test;
 
 public class PinyinBackspaceTest
 {
-  @Test public void deletingLastLetterRefreshesStripWithDictionarySuggestionsDisabled()
+  @Test public void deletingLastLetterRefreshesStrip()
   {
     List<String> displayed = new ArrayList<>();
     KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), null);
-    handler.set_layout_script("pinyin", false);
-    Suggestions strip = new Suggestions(row -> displayed.add(handler.composing_text()), null);
+    handler.set_layout_script("pinyin");
+    Suggestions strip = new Suggestions(row -> displayed.add(handler.composing_text()));
     handler._suggestions = strip;
     handler._composer.type("ni");
     handler.send_composition();
@@ -34,37 +34,37 @@ public class PinyinBackspaceTest
 
   @Test public void physicalEnglishClearsCandidatesAndIgnoresStaleCandidateTaps()
   {
-    Suggestions strip = new Suggestions(row -> {}, null);
+    Suggestions strip = new Suggestions(row -> {});
     KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), strip);
-    handler.set_layout_script("pinyin", true);
+    handler.set_layout_script("pinyin");
     Composer.Candidate stale = new Composer.Candidate("你好");
     strip.composition_candidates(Collections.singletonList(stale));
 
-    handler.set_layout_script(null, true);
-    handler.currently_typed_word("你好中国");
+    handler.set_layout_script(null);
+    handler.refresh_candidates();
     assertTrue(strip.candidates.isEmpty());
     handler.suggestion_entered(stale);
   }
 
   @Test public void leavingChineseClearsTheSoftCandidateRowAndIgnoresDelayedUpdates()
   {
-    Suggestions strip = new Suggestions(row -> {}, null);
+    Suggestions strip = new Suggestions(row -> {});
     KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), strip);
-    handler.set_layout_script("pinyin", false);
+    handler.set_layout_script("pinyin");
     Composer.Candidate stale = new Composer.Candidate("你好");
     strip.composition_candidates(Collections.singletonList(stale));
 
-    handler.set_layout_script("latin", false);
+    handler.set_layout_script("latin");
     assertTrue(strip.candidates.isEmpty());
     strip.composition_candidates(Collections.singletonList(stale));
-    handler.currently_typed_word("你好中国");
+    handler.refresh_candidates();
     assertTrue(strip.candidates.isEmpty());
     handler.suggestion_entered(stale);
   }
 
   @Test public void softLayoutSwitchLetsTheDestinationCommitMixedCasePinyin()
   {
-    Suggestions strip = new Suggestions(row -> {}, null);
+    Suggestions strip = new Suggestions(row -> {});
     KeyEventHandler[] handler = new KeyEventHandler[1];
     KeyEventHandler.IReceiver receiver = (KeyEventHandler.IReceiver)Proxy.newProxyInstance(
         getClass().getClassLoader(), new Class<?>[]{KeyEventHandler.IReceiver.class},
@@ -76,14 +76,14 @@ public class PinyinBackspaceTest
               return null;
             case "handle_event_key":
               assertEquals("NiHaO", handler[0].composing_text());
-              handler[0].set_layout_script("latin", false);
+              handler[0].set_layout_script("latin");
               return null;
             default:
               throw new AssertionError("Unexpected editor access: " + method.getName());
           }
         });
     handler[0] = new KeyEventHandler(receiver, strip);
-    handler[0].set_layout_script("pinyin", false);
+    handler[0].set_layout_script("pinyin");
     handler[0]._composer.type("NiHaO");
     handler[0].key_up(KeyValue.getKeyByName("switch_forward"), Pointers.Modifiers.EMPTY);
     assertFalse(handler[0].has_composition());
@@ -91,13 +91,13 @@ public class PinyinBackspaceTest
 
   @Test public void englishTypingClearsCandidatesWithoutWaitingForALayoutSwitch()
   {
-    Suggestions strip = new Suggestions(row -> {}, null);
+    Suggestions strip = new Suggestions(row -> {});
     KeyEventHandler handler = new KeyEventHandler(receiver_without_editor(), strip);
-    handler.set_layout_script("latin", false);
+    handler.set_layout_script("latin");
     Composer.Candidate stale = new Composer.Candidate("hello");
     strip.composition_candidates(Collections.singletonList(stale));
 
-    handler.currently_typed_word("hel");
+    handler.refresh_candidates();
     assertTrue(strip.candidates.isEmpty());
     handler.suggestion_entered(stale);
   }

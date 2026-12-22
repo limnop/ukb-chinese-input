@@ -56,11 +56,6 @@
     <string name="pref_extra_keys_title">Klahvide lisamine klahvistikule</string>
     <string name="pref_extra_keys_custom">Lisa sinu valitud klahve</string>
     <string name="pref_extra_keys_internal">Vali klahvistikule lisatavad klahvid</string>
-    <string name="pref_category_suggestions">Soovitused</string>
-    <string name="pref_suggestions_title">Soovitused</string>
-    <string name="pref_suggestions_summary">Kasuta sõnade automaattäidet ja õigekirjakontrolli</string>
-    <string name="pref_space_bar_auto_complete_title">Automaattäide tühikuklahviga</string>
-    <string name="pref_space_bar_auto_complete_summary">Saad sisestada parima soovituse tühikuklahviga</string>
     <string name="pref_category_typing">Kirjutamine</string>
     <string name="pref_swipe_dist_title">Viipamise pikkus</string>
     <string name="pref_long_timeout_title">Aegumine pikal vajutusel</string>
@@ -110,7 +105,6 @@
     <string name="key_action_send">Saada</string>
     <string name="launcher_button_imesettings">Võta klahvistik kasutusele</string>
     <string name="launcher_button_imepicker">Vali klahvistik</string>
-    <string name="launcher_button_dictionaries">Paigalda sõnastikke</string>
     <string name="launcher_description">See rakendus on virtuaalne klahvistik. Klõpsates järgneval lingil ava süsteemi seadistused ja lülita „Ootamatu klahvistik“ sisse.</string>
     <string name="launcher_sourcecode">See rakendus on vaba, tasuta ja avatud lähtekoodiga, mille leiad GitHubist. Samas saad ka koostada veateateid.</string>
     <string name="launcher_tryhere">Peale sisselülitamist saad klahvistikku siin proovida:</string>
@@ -134,7 +128,6 @@
     <string name="pref_clipboard_history_duration_30">Kuni 30 minutit</string>
     <string name="pref_clipboard_history_duration_stop">Kuni rakendus peatub</string>
     <string name="pref_dialog_edit_text">Sinu määratlus</string>
-    <string name="dictionaries_from_internet">Laadi sõnastik internetist alla</string>
     <string name="key_descr_º">Järgarvu tunnus</string>
     <string name="key_descr_superscript">Ülaindeks</string>
     <string name="key_descr_subscript">Alaindeks</string>
@@ -143,7 +136,6 @@
     <string name="key_descr_home">Algus</string>
     <string name="key_descr_end">Lõpp</string>
     <string name="key_descr_ª">Järgarvu tunnus</string>
-    <string name="dictionaries_download_success">Sõnastik on paigaldatud</string>
     <string name="key_descr_clipboard">Lõikelaua haldur</string>
     <string name="key_descr_combining">Täpitähemärkide kombineerimine</string>
     <string name="key_descr_dead_key">Surnud klahv</string>
@@ -159,7 +151,6 @@
     <string name="clipboard_remove_confirm">Kas eemaldad selle objekti lõikelaualt?</string>
     <string name="clipboard_remove_confirmed">Jah</string>
     <string name="toast_no_voice_input">Ühtegi häälsisestusrakendust pole paigaldatud</string>
-    <string name="candidates_status_click_to_install">Klõpsa paigaldamaks sõnastikku: %s</string>
     <string name="pref_physical_keyboard_behavior">Kui füüsiline klahvistik on ühendatud</string>
     <string name="pref_physical_keyboard_behavior_hide">Peida kõik</string>
     <string name="pref_physical_keyboard_behavior_show">Näita kõike</string>
@@ -167,7 +158,5 @@
     <string name="pref_split_layout_never">Mitte kunagi</string>
     <string name="pref_split_layout_landscape">Rõhtvaates</string>
     <string name="pref_split_layout_wide">Laia ekraani puhul</string>
-    <string name="dictionaries_download_failed">Allalaadimine ei õnnestunud: palun luba internetiühenduse kasutamine</string>
     <string name="pref_theme_e_dracula">Dracula</string>
-    <string name="dictionary_switcher_title">Vaheta keelt</string>
 </resources>

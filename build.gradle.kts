@@ -22,15 +22,15 @@ android {
     targetSdk { version = release(36) }
     // A numbered build is shared by debug and release, including rebuilds.
     val flower = "Aster"
-    val buildNumber = 1
-    versionCode = 72
+    val buildNumber = 2
+    versionCode = 73
     versionName = "$flower-${buildNumber.toString().padStart(3, '0')}"
   }
 
   sourceSets {
     named("main") {
       manifest.srcFile("AndroidManifest.xml")
-      java.srcDirs("srcs/juloo.keyboard2", "vendor/cdict/java/juloo.cdict")
+      java.srcDirs("srcs/juloo.keyboard2")
       res.srcDirs("res", "build/generated-resources")
       assets.srcDirs("assets", "build/generated-wowtype-assets")
     }
@@ -123,13 +123,6 @@ val buildWowtypeAndroid by tasks.registering(Exec::class) {
 }
 
 
-// This raises an error with an informative message instead of the confusing
-// ndk-build errors that occur when submodules are not initialized.
-gradle.projectsEvaluated {
-  if (!file("vendor/cdict/java").exists())
-    throw GradleException("Git submodules not initialized. Run 'git submodule update --init'")
-}
-
 val buildKeyboardFont by tasks.registering(Exec::class) {
   val `in` = projectDir.resolve("srcs/special_font")
   val out = layout.projectDirectory.file("assets/special_font.ttf")
@@ -160,7 +153,6 @@ val genLayoutsList by tasks.registering(Exec::class) {
 val genMethodXml by tasks.registering(Exec::class) {
   val out = projectDir.resolve("res/xml/method.xml")
   inputs.file(projectDir.resolve("gen_method_xml.py"))
-  inputs.file(projectDir.resolve("res/values/dictionaries.xml"))
   outputs.file(out)
   doFirst { println("\nGenerating res/xml/method.xml") }
   doFirst { standardOutput = FileOutputStream(out) }

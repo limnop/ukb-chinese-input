@@ -46,25 +46,6 @@ public final class ComposeKey
       return KeyValue.makeCharKey((char)next_header);
   }
 
-  /** Apply char [c] to the pending compose sequence. If the application resolves
-      to a final char state, return it, otherwise return [0]. This is faster
-      than [apply] but do not support sequences of more than 1 char. Used to
-      apply substitutions for word suggestions. */
-  public static char transform_char(int state, char c)
-  {
-    char[] states = ComposeKeyData.states;
-    char[] edges = ComposeKeyData.edges;
-    int state_length = edges[state];
-    int next = Arrays.binarySearch(states, state + 1, state + state_length, c);
-    if (next < 0)
-      return 0;
-    next = edges[next];
-    int next_header = states[next];
-    if (next_header == 0 || next_header == 0xFFFF)
-      return 0;
-    return (char)next_header;
-  }
-
   /** Apply each char of a string to a sequence. Returns [null] if no sequence
       matched. */
   public static KeyValue apply(int prev, String s)

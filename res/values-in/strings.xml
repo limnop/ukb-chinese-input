@@ -124,11 +124,6 @@
     <string name="pref_show_number_row_no_number_row">Tanpa baris angka</string>
     <string name="pref_show_number_row_no_symbols">Baris angka tanpa simbol</string>
     <string name="pref_show_number_row_symbols">Baris angka dengan simbol</string>
-    <string name="pref_category_suggestions">Saran</string>
-    <string name="pref_suggestions_title">Saran</string>
-    <string name="pref_suggestions_summary">Aktifkan pelengkapan kata dan pemeriksaan ejaan</string>
-    <string name="pref_space_bar_auto_complete_title">Autolengkap dengan tombol spasi</string>
-    <string name="pref_space_bar_auto_complete_summary">Masukkan saran terbaik dengan menekan spasi</string>
     <string name="pref_change_method_key_replacement_title">Beralih antar metode input</string>
     <string name="pref_change_method_key_replacement_e_picker">Tampilkan pemilih metode input (tekan lama)</string>
     <string name="pref_change_method_key_replacement_e_prev">Beralih ke yang terakhir digunakan</string>
@@ -145,7 +140,6 @@
     <string name="pref_slider_sensitivity_slow">Lambat</string>
     <string name="pref_slider_sensitivity_medium">Sedang</string>
     <string name="pref_slider_sensitivity_fast">Cepat</string>
-    <string name="launcher_button_dictionaries">Instal kamus</string>
     <string name="key_descr_delete_word">Hapus satu kata</string>
     <string name="key_descr_forward_delete_word">Hapus satu kata di sebelah kanan</string>
     <string name="key_descr_gesture">Gestur</string>
@@ -157,15 +151,10 @@
     <string name="pref_clipboard_history_duration_30">Maksimal 30 menit</string>
     <string name="pref_clipboard_history_duration_stop">Sampai aplikasi berhenti</string>
     <string name="pref_dialog_edit_text">Definisi kustom</string>
-    <string name="dictionaries_from_internet">Unduh kamus dari Internet</string>
-    <string name="dictionaries_download_success">Kamus terinstal</string>
-    <string name="dictionaries_download_failed">Pengunduhan gagal: Harap izinkan akses internet</string>
-    <string name="candidates_status_click_to_install">Klik untuk menginstal kamus untuk %s</string>
     <string name="pref_physical_keyboard_behavior">Ketika terhubung ke keyboard fisik</string>
     <string name="pref_physical_keyboard_behavior_hide">Sembunyikan semua</string>
     <string name="pref_physical_keyboard_behavior_show">Tampakkan semua</string>
     <string name="pref_theme_e_dracula">Dracula</string>
-    <string name="dictionary_switcher_title">Ganti bahasa</string>
     <string name="pref_split_layout">Tata letak terpisah</string>
     <string name="pref_split_layout_never">Jangan pernah</string>
     <string name="pref_split_layout_landscape">Pada orientasi landscape</string>

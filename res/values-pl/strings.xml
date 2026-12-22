@@ -124,11 +124,6 @@
     <string name="pref_show_number_row_no_number_row">Brak rzędu</string>
     <string name="pref_show_number_row_no_symbols">Rząd cyfr bez symboli</string>
     <string name="pref_show_number_row_symbols">Rząd cyfr z symbolami</string>
-    <string name="pref_category_suggestions">Sugestie</string>
-    <string name="pref_suggestions_title">Przewidywanie</string>
-    <string name="pref_suggestions_summary">Włącz uzupełnianie słów i sprawdzanie pisownii</string>
-    <string name="pref_space_bar_auto_complete_title">Automatyczne zastępowanie po spacji</string>
-    <string name="pref_space_bar_auto_complete_summary">Wstaw najlepszą propopzycję po naciśnięciu spacji</string>
     <string name="pref_change_method_key_replacement_title">Przełączanie metod wprowadzania</string>
     <string name="pref_change_method_key_replacement_e_picker">Pokaz wybór metody wprowadzania (jak przy dł. naciśnięciu)</string>
     <string name="pref_change_method_key_replacement_e_prev">Przełącz na ostatnio używaną</string>
@@ -145,7 +140,6 @@
     <string name="pref_slider_sensitivity_slow">Wolna</string>
     <string name="pref_slider_sensitivity_medium">Średnia</string>
     <string name="pref_slider_sensitivity_fast">Szybka</string>
-    <string name="launcher_button_dictionaries">Zainstaluj słowniki</string>
     <string name="key_descr_delete_word">Usuń słowo</string>
     <string name="key_descr_forward_delete_word">Usuń słowo po prawej</string>
     <string name="key_descr_gesture">Gest</string>
@@ -156,11 +150,7 @@
     <string name="pref_clipboard_history_duration_5">Do 5 minut</string>
     <string name="pref_clipboard_history_duration_30">Do 30 minut</string>
     <string name="pref_clipboard_history_duration_stop">Do zatrzymania aplikacji</string>
-    <string name="dictionaries_from_internet">Pobierz słownik z internetu</string>
-    <string name="dictionaries_download_success">Słownik zainstalowany</string>
     <string name="pref_dialog_edit_text">Własna definicja</string>
-    <string name="candidates_status_click_to_install">Naciśnij, aby zainstalować słownik dla %s</string>
-    <string name="dictionaries_download_failed">Błąd pobierania: Brak dostępu do internetu</string>
     <string name="pref_physical_keyboard_behavior">Kiedy podłączono klawiaturę fizyczną</string>
     <string name="pref_physical_keyboard_behavior_hide">Ukryj wszystko</string>
     <string name="pref_physical_keyboard_behavior_show">Pokaż wszystko</string>

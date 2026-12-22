@@ -16,7 +16,7 @@ public class LayoutLandscapeModifierTest
   {
     // Same as [res/xml/split_middle_column.xml].
     LayoutModifier.split_middle_column = row_of(
-        key("complete_emoji", 1f),
+        key("switch_emoji", 1f, KeyboardData.Key.Role.Action),
         key("complete_first", 3f),
         key("complete_second", 3f),
         key("complete_third", 3f));
@@ -47,7 +47,7 @@ public class LayoutLandscapeModifierTest
     assertEquals(1f, mid.width, EPS);
     assertEquals(2f, mid.shift, EPS);
     assertEquals(2f, right.shift, EPS);
-    assertEquals(KeyboardData.Key.Role.Suggestion, mid.role);
+    assertEquals(KeyboardData.Key.Role.Action, mid.role);
   }
 
   @Test
@@ -106,10 +106,14 @@ public class LayoutLandscapeModifierTest
 
   static KeyboardData.Key key(String name, float width)
   {
+    return key(name, width, KeyboardData.Key.Role.Suggestion);
+  }
+
+  static KeyboardData.Key key(String name, float width, KeyboardData.Key.Role role)
+  {
     KeyValue[] ks = new KeyValue[9];
     ks[0] = KeyValue.getKeyByName(name);
-    return new KeyboardData.Key(ks, null, 0, width, 0f, null,
-        KeyboardData.Key.Role.Suggestion);
+    return new KeyboardData.Key(ks, null, 0, width, 0f, null, role);
   }
 
   static KeyboardData.Key key(float width)

@@ -4,8 +4,8 @@
   <string name="tools_group">Tools and information</string>
   <string name="layouts_hint">Languages, number row and extra keys</string>
   <string name="typing_hint">Gestures, key repeat and hardware keyboards</string>
-  <string name="predictions">Candidates and Pinyin</string>
-  <string name="predictions_hint">Suggestions, fuzzy Pinyin and corrections</string>
+  <string name="predictions">Pinyin input</string>
+  <string name="predictions_hint">Fuzzy Pinyin and typo correction</string>
   <string name="behavior_hint">Capitalization and input switching</string>
   <string name="size_hint">Height, spacing, labels and borders</string>
   <string name="feedback_page">Sound and vibration</string>

@@ -124,11 +124,6 @@
     <string name="pref_show_number_row_no_number_row">Без цифрового рядку</string>
     <string name="pref_show_number_row_no_symbols">Цифровий рядок без символів</string>
     <string name="pref_show_number_row_symbols">Цифровий рядок із символами</string>
-    <string name="pref_category_suggestions">Пропозиції</string>
-    <string name="pref_suggestions_title">Пропозиції</string>
-    <string name="pref_suggestions_summary">Увімкнути автодоповнення та перевірку написання</string>
-    <string name="pref_space_bar_auto_complete_title">Автодоповнювати пробілом</string>
-    <string name="pref_space_bar_auto_complete_summary">Ввести найкращу пропозицію натисканням пробілу</string>
     <string name="pref_change_method_key_replacement_title">Перемикання між методами вводу</string>
     <string name="pref_change_method_key_replacement_e_picker">Показати вибирач методів вводу (довге натискання)</string>
     <string name="pref_change_method_key_replacement_e_prev">Перемкнути до останнього використаного</string>
@@ -145,7 +140,6 @@
     <string name="pref_slider_sensitivity_slow">Повільно</string>
     <string name="pref_slider_sensitivity_medium">Середньо</string>
     <string name="pref_slider_sensitivity_fast">Швидко</string>
-    <string name="launcher_button_dictionaries">Встановити словники</string>
     <string name="key_descr_delete_word">Видалити слово</string>
     <string name="key_descr_forward_delete_word">Видалити слово справа</string>
     <string name="key_descr_gesture">Жест</string>
@@ -157,10 +151,6 @@
     <string name="pref_clipboard_history_duration_30">Щонайбільше 30 хвилин</string>
     <string name="pref_clipboard_history_duration_stop">Допоки не зупиниться застосунок</string>
     <string name="pref_dialog_edit_text">Власне визначення</string>
-    <string name="dictionaries_from_internet">Завантажте словник з інтернету</string>
-    <string name="dictionaries_download_success">Словник встановлено</string>
-    <string name="dictionaries_download_failed">Завантаження не вдалося: Будь ласка, дозвольте доступ до мережі</string>
-    <string name="candidates_status_click_to_install">Натисніть, щоб встановити словник для %s</string>
     <string name="pref_physical_keyboard_behavior">Коли фізичну клавіатуру під\'єднано</string>
     <string name="pref_physical_keyboard_behavior_hide">Сховати усе</string>
     <string name="pref_physical_keyboard_behavior_show">Показати усе</string>
@@ -169,5 +159,4 @@
     <string name="pref_split_layout_landscape">У альбомній орієнтації</string>
     <string name="pref_split_layout_wide">На широких екранах</string>
     <string name="pref_theme_e_dracula">Дракула</string>
-    <string name="dictionary_switcher_title">Змінити мову</string>
 </resources>

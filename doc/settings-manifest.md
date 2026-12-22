@@ -2,6 +2,8 @@
 
 [可复制示例](aster-example.toml)包含 Aster 初始布局、反馈和竖屏尺寸。打开「设置 → 设置清单」，粘贴文本，点击「检查改动」。核对差异后点「应用」，也可取消返回编辑。
 
+Build 002 已移除旧词典选项。导入旧清单前，请删除 `[typing]` 下的 `suggestions` 项。
+
 ## 写法
 
 采用 TOML 的受限子集。首个有效行必须是 `version = 1`，它只标记清单格式。其后用单独一行的分组标题，每行写一个 `键 = 值`。允许空行和双引号外的 `#` 注释。标识符与枚举区分大小写。
@@ -20,7 +22,7 @@
 | | `split` | `"wide"`、`"landscape"`、`"never"` |
 | | `numpad` | `"never"`、`"landscape"`、`"always"` |
 | `[keys]` | `alt`、`arrows_center` | 布尔值。后者控制方向键中心的 Compose 键 |
-| `[typing]` | `auto_capitalization`、`suggestions`、`pinyin_fuzzy`、`pinyin_typo_correction` | 布尔值 |
+| `[typing]` | `auto_capitalization`、`pinyin_fuzzy`、`pinyin_typo_correction` | 布尔值 |
 | | `physical_keyboard` | `"compose"`、`"hide"`、`"show"` |
 | `[feedback]` | `sound`、`custom_vibration`、`linear` | 布尔值。线性反馈需打开自定义振动且设备支持 |
 | | `duration_ms` | 0–100，0 关闭自定义振动输出 |

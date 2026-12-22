@@ -122,11 +122,6 @@
     <string name="pref_show_number_row_no_number_row">Keine Zahlenreihe</string>
     <string name="pref_show_number_row_no_symbols">Zahlenreihe ohne Symbole</string>
     <string name="pref_show_number_row_symbols">Zahlenreihe mit Symbolen</string>
-    <string name="pref_category_suggestions">Vorschläge</string>
-    <string name="pref_suggestions_title">Vorschläge</string>
-    <string name="pref_suggestions_summary">Vervollständigung und Rechtschreibprüfung aktivieren</string>
-    <string name="pref_space_bar_auto_complete_title">Automatische Vervollständigung durch Leertaste</string>
-    <string name="pref_space_bar_auto_complete_summary">Besten Vorschlag mit der Leertaste auswählen</string>
     <string name="pref_change_method_key_replacement_title">Zwischen Eingabemethoden wechseln</string>
     <string name="pref_change_method_key_replacement_e_picker">Eingabemethode auswählen (lange drücken)</string>
     <string name="pref_change_method_key_replacement_e_prev">Zum zuletzt Genutzten wechseln</string>
@@ -140,7 +135,6 @@
     <string name="pref_slider_sensitivity_slow">Langsam</string>
     <string name="pref_slider_sensitivity_medium">Mittel</string>
     <string name="pref_slider_sensitivity_fast">Schnell</string>
-    <string name="launcher_button_dictionaries">Wörterbücher installieren</string>
     <string name="key_descr_delete_word">Ein Wort löschen</string>
     <string name="key_descr_forward_delete_word">Ein Wort rechts löschen</string>
     <string name="key_descr_gesture">Geste</string>
@@ -152,14 +146,11 @@
     <string name="pref_clipboard_history_duration_30">maximal 30 Minuten</string>
     <string name="pref_clipboard_history_duration_stop">Bis die App stoppt</string>
     <string name="pref_dialog_edit_text">eigene Definition</string>
-    <string name="dictionaries_from_internet">Lade ein Wörterbuch aus dem Internet</string>
-    <string name="dictionaries_download_success">Wörterbuch installiert</string>
     <string name="pref_portrait_unfolded">Im Hochformat aufgeklappt</string>
     <string name="pref_landscape_unfolded">Im Querformat aufgeklappt</string>
     <string name="pref_number_entry_layout_number">Zahlenbereich</string>
     <string name="pref_theme_e_everforestlight">Everforest Light</string>
     <string name="pref_slider_sensitivity_title">Leertaste Schieberegler Empfindlichkeit</string>
-    <string name="candidates_status_click_to_install">Tippen, um das Wörterbuch für %s zu installieren</string>
     <string name="pref_physical_keyboard_behavior">Wenn eine physisches Tastatur angeschlossen ist</string>
     <string name="pref_physical_keyboard_behavior_hide">Alles verstecken</string>
     <string name="pref_physical_keyboard_behavior_show">Alles anzeigen</string>
@@ -167,7 +158,5 @@
     <string name="pref_split_layout_landscape">In horizontaler Orientierung</string>
     <string name="pref_split_layout_wide">Bei breiten Bildschirmen</string>
     <string name="pref_split_layout">Geteiltes Layout</string>
-    <string name="dictionaries_download_failed">Download fehlgeschlagen: Bitte Internetzugriff erlauben</string>
     <string name="pref_theme_e_dracula">Dracula</string>
-    <string name="dictionary_switcher_title">Sprache ändern</string>
 </resources>

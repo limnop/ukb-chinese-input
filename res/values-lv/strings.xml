@@ -119,8 +119,6 @@
     <string name="clipboard_pin_heading">Piesprausts</string>
     <string name="clipboard_remove_confirm">Noņemt šo starpliktuves vienumu?</string>
     <string name="clipboard_remove_confirmed">Jā</string>
-    <string name="pref_category_suggestions">Ieteikumi</string>
-    <string name="pref_suggestions_title">Ieteikumi</string>
     <string name="pref_theme_e_cobalt">Kobalts</string>
     <string name="pref_theme_e_pine">Priede</string>
     <string name="pref_slider_sensitivity_slow">Lēns</string>
@@ -129,8 +127,6 @@
     <string name="key_descr_gesture">Žests</string>
     <string name="pref_category_clipboard">Starpliktuve</string>
     <string name="pref_theme_e_epaperblack">ePapīrs melns</string>
-    <string name="launcher_button_dictionaries">Uzstādīt vārdnīcas</string>
-    <string name="dictionaries_download_success">Vārdnīca uzstādīta</string>
     <string name="key_descr_delete_word">Dzēst vārdu</string>
     <string name="pref_clipboard_history_duration">Starpliktuves glabāšanas ilgums</string>
     <string name="pref_change_method_key_replacement_e_prev">Pārslēgties uz pēdējo izmantoto</string>
@@ -139,19 +135,14 @@
     <string name="pref_clipboard_history_duration_5">Ne ilgāk kā 5 minūtes</string>
     <string name="pref_clipboard_history_duration_30">Ne ilgāk kā 30 minūtes</string>
     <string name="pref_clipboard_history_duration_stop">Līdz lietotnes apturēšanai</string>
-    <string name="pref_space_bar_auto_complete_title">Automātiska aizpildīšana/vārdu izvēle ar atstarpes taustiņu</string>
     <string name="toast_no_voice_input">Nav uzstādīta neviena runas atpazīšanas lietotne</string>
-    <string name="pref_suggestions_summary">Iespējo automātisko vārdu ieteikšanu un pareizrakstības pārbaudi</string>
     <string name="key_descr_forward_delete_word">Dzēst vārdu pa labi</string>
-    <string name="dictionaries_from_internet">Lejupielādēt vārdnīcu no interneta</string>
-    <string name="pref_space_bar_auto_complete_summary">Ievada labāko ieteikumu ar atstarpes taustiņa nospiešanu</string>
     <string name="pref_change_method_key_replacement_e_picker">Rādīt ievades metodes atlasītāju (ilgi nospiediet)</string>
     <string name="pref_change_method_key_replacement_e_next">Pārslēgties uz nākamo sarakstā</string>
     <string name="pref_number_entry_title">Skaitļu, datumu un tālruņu numuru ievadīšanai izmantot</string>
     <string name="pref_number_entry_layout_pin">PIN ievadīšanas izkārtojumu</string>
     <string name="pref_number_entry_layout_number">Ciparnīcu</string>
     <string name="pref_number_entry_layout_normal">Galveno izkārtojumu</string>
-    <string name="candidates_status_click_to_install">Uzklikšķiniet, lai uzstādītu %s vārdnīcu</string>
     <string name="pref_portrait_unfolded">Nesakļauts stateniskā novietojumā</string>
     <string name="pref_landscape_unfolded">Nesakļauts līmeniskā novietojumā</string>
     <string name="pref_show_number_row_no_number_row">Bez ciparu rindas</string>
@@ -167,7 +158,5 @@
     <string name="pref_split_layout">Sadalīts izkārtojums</string>
     <string name="pref_split_layout_never">Nekad</string>
     <string name="pref_split_layout_landscape">Horizontālā orientācijā</string>
-    <string name="dictionary_switcher_title">Mainīt valodu</string>
     <string name="pref_theme_e_dracula">Drakula</string>
-    <string name="dictionaries_download_failed">Lejupielāde neizdevās: lūgums atļaut piekļuvi internetam</string>
 </resources>

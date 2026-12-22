@@ -33,11 +33,6 @@
     <string name="pref_extra_keys_title">Add keys to the keyboard</string>
     <string name="pref_extra_keys_custom">Add custom keys</string>
     <string name="pref_extra_keys_internal">Select keys to add to the keyboard</string>
-    <string name="pref_category_suggestions">Suggestions</string>
-    <string name="pref_suggestions_title">Suggestions</string>
-    <string name="pref_suggestions_summary">Enable word completion and spell checking</string>
-    <string name="pref_space_bar_auto_complete_title">Autocomplete with the space bar</string>
-    <string name="pref_space_bar_auto_complete_summary">Enter the best suggestion by pressing space</string>
     <string name="pref_pinyin_typo_correction_title">Correct mistyped pinyin</string>
     <string name="pref_pinyin_typo_correction_summary">Allow nearby-key and transposed-key corrections</string>
     <string name="pref_pinyin_fuzzy_title">Fuzzy pinyin</string>
@@ -127,7 +122,6 @@
     <string name="key_action_send">Send</string>
     <string name="launcher_button_imesettings">Enable keyboard</string>
     <string name="launcher_button_imepicker">Select keyboard</string>
-    <string name="launcher_button_dictionaries">Install dictionaries</string>
     <string name="launcher_description">This application is a virtual keyboard. Go to the system settings by clicking on the button below and enable Unexpected-Keyboard.</string>
     <string name="launcher_sourcecode">This is a free and open source application. You can find the source code or report bugs on GitHub.</string>
     <string name="launcher_tryhere">After enabling, you can try the keyboard here:</string>
@@ -177,12 +171,7 @@
     <string name="pref_clipboard_history_duration_30">At most 30 minutes</string>
     <string name="pref_clipboard_history_duration_stop">Until removed or pushed out of the latest 70</string>
     <string name="pref_dialog_edit_text">Custom definition</string>
-    <string name="dictionaries_from_internet">Download a dictionary from the Internet</string>
-    <string name="dictionaries_download_success">Dictionary installed</string>
-    <string name="dictionaries_download_failed">Download failed: Please allow internet access</string>
-    <string name="candidates_status_click_to_install">Click to install a dictionary for %s</string>
     <string name="candidates_rubytext_toggle">Show the reading of the candidates</string>
-    <string name="dictionary_switcher_title">Change language</string>
     <string name="pref_physical_keyboard_behavior">Physical keyboard behavior (including scrcpy UHID)</string>
     <string name="pref_emoji_columns_virtual">Emoji columns in virtual keyboard mode</string>
     <string name="pref_emoji_columns_physical">Emoji columns in physical keyboard mode</string>

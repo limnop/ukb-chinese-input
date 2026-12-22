@@ -124,11 +124,6 @@
     <string name="pref_show_number_row_no_number_row">عدم إظهار صف الأرقام</string>
     <string name="pref_show_number_row_no_symbols">صف الأرقام بدون رموز</string>
     <string name="pref_show_number_row_symbols">صف الأرقام مع رموز</string>
-    <string name="pref_category_suggestions">الاقتراحات</string>
-    <string name="pref_suggestions_title">الاقتراحات</string>
-    <string name="pref_suggestions_summary">تمكين إكمال الكلمات والتدقيق الإملائي</string>
-    <string name="pref_space_bar_auto_complete_title">الإكمال التلقائي باستخدام مفتاح المسافة</string>
-    <string name="pref_space_bar_auto_complete_summary">يُدخل أفضل اقتراح بالضغط على مفتاح المسافة</string>
     <string name="pref_change_method_key_replacement_title">التبديل بين طُرق الإدخال</string>
     <string name="pref_change_method_key_replacement_e_picker">إظهار محدِّد طريقة الإدخال (بالضغط المطول)</string>
     <string name="pref_change_method_key_replacement_e_prev">الانتقال إلى المفتاح المستخدَم آخر مرة</string>

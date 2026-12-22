@@ -25,7 +25,6 @@ public final class KeyValue implements Comparable<KeyValue>
     SWITCH_VOICE_TYPING,
     SWITCH_VOICE_TYPING_CHOOSER,
     HIDE_SELF,
-    CHANGE_DICTIONARY,
   }
 
   // Must be evaluated in the reverse order of their values.
@@ -660,9 +659,7 @@ public final class KeyValue implements Comparable<KeyValue>
       case "complete_first": return statefulKey(Stateful.Complete_first);
       case "complete_second": return statefulKey(Stateful.Complete_second);
       case "complete_third": return statefulKey(Stateful.Complete_third);
-      case "complete_emoji": return statefulKey(Stateful.Complete_emoji);
       case "hide_self": return eventKey("↓", Event.HIDE_SELF, FLAG_SMALLER_FONT);
-      case "change_dictionary": return eventKey(0xE01D, Event.CHANGE_DICTIONARY, 0);
 
       /* Key events */
       case "esc": return keyeventKey("Esc", KeyEvent.KEYCODE_ESCAPE, FLAG_SMALLER_FONT);
@@ -939,8 +936,7 @@ public final class KeyValue implements Comparable<KeyValue>
   {
     Complete_first,
     Complete_second,
-    Complete_third,
-    Complete_emoji;
+    Complete_third;
 
     @Override
     public String toString()

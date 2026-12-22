@@ -40,6 +40,11 @@ public class SettingsManifestTest
     catch (SettingsManifest.Invalid e) { assertEquals(text, line, e.line); }
   }
 
+  @Test public void obsoleteDictionaryOptionCannotBeReenabled()
+  {
+    invalid(3, "version=1\n[typing]\nsuggestions=true");
+  }
+
   @Test public void exampleUsesRealLayoutsAndStorageKeys() throws Exception
   {
     Map<String,Object> plan = parser.parse(new String(Files.readAllBytes(
